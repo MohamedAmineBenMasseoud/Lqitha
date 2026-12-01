@@ -1,0 +1,11 @@
+<?php /** @var array|false|null $meetup rendez-vous confirmé */ ?>
+<?php // Rendez-vous confirmé épinglé en haut de la discussion (rien n'est affiché s'il n'y en a pas) ?>
+<?php if (!empty($meetup)): ?>
+    <div class="chat-pinned">
+        <i class="bi bi-pin-angle-fill"></i>
+        <div>
+            <div class="small fw-semibold">Rendez-vous confirmé</div>
+            <div><?= e(fr_date($meetup['meetup_at'], true)) ?> · <i class="bi bi-geo-alt-fill"></i> <?= e($meetup['meetup_place']) ?></div>
+        </div>
+    </div>
+<?php endif; ?>

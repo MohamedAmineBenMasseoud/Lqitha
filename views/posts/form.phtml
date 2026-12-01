@@ -1,0 +1,169 @@
+<?php
+/**
+ * Formulaire partagé entre l'ajout (posts/add.php) et la modification (posts/edit.php).
+ * @var string $mode 'add' | 'edit'
+ * @var array  $post
+ * @var array  $errors
+ */
+// Classe « is-invalid » et message d'erreur d'un champ (mêmes aides que l'inscription)
+$invalid = fn (string $field) => isset($errors[$field]) ? 'is-invalid' : '';
+$feedback = fn (string $field) => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . e($errors[$field]) . '</div>' : '';
+// Adresse d'envoi du formulaire selon le mode (ajout ou modification)
+$action = $mode === 'add' ? 'posts/add.php' : 'posts/edit.php?id=' . (int) $post['id'];
+?>
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <a href="<?= $mode === 'add' ? 'index.php' : 'posts/details.php?id=' . (int) $post['id'] ?>" class="back-link"><i class="bi bi-arrow-left"></i> Retour</a>
+        <h1 class="page-title mt-2 mb-1"><?= $mode === 'add' ? 'Publier une annonce' : 'Modifier l\'annonce' ?></h1>
+        <p class="text-body-secondary mb-4">Plus votre annonce est précise, plus les correspondances seront pertinentes.</p>
+
+        <!-- Message général si le formulaire contient des erreurs -->
+        <?php if ($errors): ?>
+            <div class="alert alert-danger rounded-4"><i class="bi bi-exclamation-triangle-fill me-2"></i>Merci de corriger les champs indiqués.</div>
+        <?php endif; ?>
+
+        <!-- Formulaire : enctype multipart/form-data pour envoyer la photo -->
+        <form action="<?= e($action) ?>" method="post" enctype="multipart/form-data" novalidate id="post-form">
+            <?= csrf_field() ?>
+
+            <!-- Type : perdu / trouvé -->
+            <div class="type-switch mb-4" role="radiogroup" aria-label="Type d'annonce">
+                <input type="radio" class="btn-check" name="type" id="t-perdu" value="perdu" <?= $post['type'] === 'perdu' ? 'checked' : '' ?>>
+                <label class="type-option type-option-lost" for="t-perdu">
+                    <i class="bi bi-search"></i>
+                    <span><strong>J'ai perdu</strong><small>Je cherche mon objet</small></span>
+                </label>
+                <input type="radio" class="btn-check" name="type" id="t-trouve" value="trouve" <?= $post['type'] === 'trouve' ? 'checked' : '' ?>>
+                <label class="type-option type-option-found" for="t-trouve">
+                    <i class="bi bi-hand-thumbs-up"></i>
+                    <span><strong>J'ai trouvé</strong><small>Je veux le rendre</small></span>
+                </label>
+            </div>
+            <?= $feedback('type') ?>
+
+            <div class="row g-4">
+                <!-- Colonne gauche : informations -->
+                <div class="col-lg-6">
+                    <div class="card form-card h-100">
+                        <div class="card-body p-4">
+                            <h2 class="h6 fw-bold mb-3"><i class="bi bi-info-circle me-1"></i> L'objet</h2>
+
+                            <!-- Catégorie (liste chargée depuis la base) -->
+                            <div class="mb-3">
+                                <label for="category_id" class="form-label">Catégorie</label>
+                                <select class="form-select <?= $invalid('category_id') ?>" id="category_id" name="category_id" required>
+                                    <option value="">— Choisir —</option>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <option value="<?= (int) $cat['id'] ?>" <?= (int) $post['category_id'] === (int) $cat['id'] ? 'selected' : '' ?>><?= e($cat['nom']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?= $feedback('category_id') ?>
+                            </div>
+
+                            <!-- Titre -->
+                            <div class="mb-3">
+                                <label for="titre" class="form-label">Titre</label>
+                                <input type="text" class="form-control <?= $invalid('titre') ?>" id="titre" name="titre" maxlength="120" required
+                                       value="<?= e($post['titre']) ?>" placeholder="Ex. : iPhone 13 bleu avec coque transparente">
+                                <?= $feedback('titre') ?>
+                            </div>
+
+                            <!-- Description -->
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control <?= $invalid('description') ?>" id="description" name="description" rows="5" maxlength="2000" required
+                                          placeholder="Couleur, marque, signes distinctifs, circonstances…"><?= e($post['description']) ?></textarea>
+                                <div class="form-text">Pour un objet trouvé, ne dévoilez pas tous les détails : gardez-en pour la question secrète.</div>
+                                <?= $feedback('description') ?>
+                            </div>
+
+                            <!-- Date de perte / découverte (libellé changé par app.js selon le type) -->
+                            <div class="mb-3">
+                                <label for="date_event" class="form-label" id="date-label"><?= $post['type'] === 'trouve' ? 'Trouvé le' : 'Perdu le' ?></label>
+                                <input type="date" class="form-control <?= $invalid('date_event') ?>" id="date_event" name="date_event" required
+                                       value="<?= e($post['date_event']) ?>" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-1 year')) ?>">
+                                <?= $feedback('date_event') ?>
+                            </div>
+
+                            <!-- Question secrète : uniquement pour les objets trouvés -->
+                            <div class="mb-3 secret-box <?= $post['type'] === 'trouve' ? '' : 'd-none' ?>" id="secret-box">
+                                <label for="secret_question" class="form-label"><i class="bi bi-shield-lock-fill me-1"></i>Question secrète <span class="text-body-secondary fw-normal">(facultative)</span></label>
+                                <input type="text" class="form-control <?= $invalid('secret_question') ?>" id="secret_question" name="secret_question" maxlength="255"
+                                       value="<?= e($post['secret_question'] ?? '') ?>" placeholder="Ex. : Quel est le fond d'écran du téléphone ?">
+                                <div class="form-text">Recommandé : seul le vrai propriétaire pourra y répondre, c'est sa preuve de propriété.</div>
+                                <?= $feedback('secret_question') ?>
+                            </div>
+
+                            <!-- Photo avec aperçu ; obligatoire pour un objet trouvé -->
+                            <div>
+                                <label for="photo" class="form-label">Photo
+                                    <span id="photo-hint" class="<?= $post['type'] === 'trouve' ? 'text-danger' : 'text-body-secondary' ?>">
+                                        <?= $post['type'] === 'trouve' ? '(obligatoire)' : '(facultative)' ?>
+                                    </span>
+                                </label>
+                                <div class="photo-drop <?= $invalid('photo') ? 'border-danger' : '' ?>">
+                                    <img id="photo-preview" src="<?= !empty($post['photo']) ? e(photo_url($post['photo'])) : '' ?>" alt="" class="<?= empty($post['photo']) ? 'd-none' : '' ?>">
+                                    <div id="photo-empty" class="<?= !empty($post['photo']) ? 'd-none' : '' ?>"><i class="bi bi-image fs-2"></i><div class="small">Cliquez pour ajouter une photo</div></div>
+                                    <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"
+                                           data-preview="#photo-preview" data-preview-empty="#photo-empty">
+                                </div>
+                                <!-- En modification : possibilité de retirer la photo actuelle -->
+                                <?php if ($mode === 'edit' && !empty($post['photo'])): ?>
+                                    <div class="form-check mt-2">
+                                        <input class="form-check-input" type="checkbox" name="remove_photo" value="1" id="remove_photo">
+                                        <label class="form-check-label small" for="remove_photo">Supprimer la photo actuelle</label>
+                                    </div>
+                                <?php endif; ?>
+                                <?= $feedback('photo') ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colonne droite : lieu sur la carte -->
+                <div class="col-lg-6">
+                    <div class="card form-card h-100">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <h2 class="h6 fw-bold mb-3"><i class="bi bi-geo-alt me-1"></i> Où ?</h2>
+
+                            <?php // Pour un objet perdu, le lieu et le repère sont facultatifs ?>
+                            <?php $lostType = $post['type'] === 'perdu'; ?>
+                            <!-- Nom du lieu -->
+                            <div class="mb-3">
+                                <label for="lieu" class="form-label">Lieu
+                                    <span class="location-hint text-body-secondary fw-normal <?= $lostType ? '' : 'd-none' ?>">(facultatif)</span>
+                                </label>
+                                <input type="text" class="form-control <?= $invalid('lieu') ?>" id="lieu" name="lieu" maxlength="150"
+                                       value="<?= e($post['lieu'] ?? '') ?>" placeholder="Ex. : Vieux Port, Bizerte">
+                                <div class="form-text location-hint <?= $lostType ? '' : 'd-none' ?>">Vous ne savez pas où vous l'avez perdu ? Laissez le lieu et la carte vides.</div>
+                                <?= $feedback('lieu') ?>
+                            </div>
+
+                            <!-- Boutons de la carte : effacer le repère, me géolocaliser -->
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <span class="small text-body-secondary">Cliquez sur la carte pour placer le repère
+                                    <span class="location-hint <?= $lostType ? '' : 'd-none' ?>">(facultatif)</span></span>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary <?= $post['lat'] === '' || $post['lat'] === null ? 'd-none' : '' ?>" id="clear-pin"><i class="bi bi-x-lg me-1"></i>Effacer le repère</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="locate-me"><i class="bi bi-crosshair me-1"></i>Ma position</button>
+                                </div>
+                            </div>
+                            <!-- Carte de sélection (maps.js) : un clic remplit les champs cachés lat / lng -->
+                            <div id="picker-map" class="map-box flex-grow-1 <?= isset($errors['map']) ? 'map-invalid' : '' ?>"
+                                 data-lat="<?= e($post['lat']) ?>" data-lng="<?= e($post['lng']) ?>"></div>
+                            <input type="hidden" name="lat" id="lat" value="<?= e($post['lat']) ?>">
+                            <input type="hidden" name="lng" id="lng" value="<?= e($post['lng']) ?>">
+                            <?= $feedback('map') ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Boutons d'envoi et d'annulation -->
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <a href="<?= $mode === 'add' ? 'index.php' : 'posts/details.php?id=' . (int) $post['id'] ?>" class="btn btn-outline-secondary px-4">Annuler</a>
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check2 me-1"></i><?= $mode === 'add' ? 'Publier' : 'Enregistrer' ?></button>
+            </div>
+        </form>
+    </div>
+</div>

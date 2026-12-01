@@ -1,0 +1,11 @@
+# Fichiers envoyés par les utilisateurs (on garde seulement les avatars de démonstration)
+uploads/posts/*
+!uploads/posts/.gitkeep
+!uploads/posts/seed_*.jpg
+uploads/chat/*
+!uploads/chat/.htaccess
+!uploads/chat/seed_chat_*.jpg
+uploads/avatars/*
+!uploads/avatars/demo_*.svg
+.DS_Store
+Thumbs.db

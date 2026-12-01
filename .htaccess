@@ -1,0 +1,4 @@
+# Pas de listing des dossiers
+Options -Indexes
+# Page servie quand on ouvre la racine du site
+DirectoryIndex index.php

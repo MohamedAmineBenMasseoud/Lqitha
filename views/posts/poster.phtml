@@ -1,0 +1,47 @@
+<!-- Affiche imprimable A4 (contrôleur : posts/poster.php) -->
+<!-- Barre d'outils masquée à l'impression (d-print-none) -->
+<div class="poster-toolbar d-print-none">
+    <a href="posts/details.php?id=<?= (int) $post['id'] ?>" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Retour</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimer</button>
+</div>
+
+<!-- L'affiche elle-même : couleurs selon le type (perdu / trouvé) -->
+<div class="poster poster-<?= e($post['type']) ?>">
+    <header class="poster-header">
+        <div class="poster-kicker"><?= $post['type'] === 'perdu' ? 'AVIS DE RECHERCHE' : 'OBJET TROUVÉ' ?></div>
+        <div class="poster-big"><?= $post['type'] === 'perdu' ? 'PERDU' : 'TROUVÉ' ?></div>
+        <div class="poster-ar"><?= $post['type'] === 'perdu' ? 'ضاع' : 'لقيتو' ?></div>
+    </header>
+
+    <!-- Photo, titre, lieu, date et texte d'accompagnement -->
+    <div class="poster-body">
+        <div class="poster-photo">
+            <?php if ($post['photo']): ?>
+                <img src="<?= e(photo_url($post['photo'])) ?>" alt="">
+            <?php else: ?>
+                <i class="bi <?= e($post['icone']) ?>"></i>
+            <?php endif; ?>
+        </div>
+
+        <h1 class="poster-title"><?= e($post['titre']) ?></h1>
+        <p class="poster-meta">
+            <?php if ($post['lieu']): ?><i class="bi bi-geo-alt-fill"></i> <?= e($post['lieu']) ?> &nbsp;·&nbsp;<?php endif; ?>
+            <i class="bi bi-calendar-event"></i> <?= e(fr_date($post['date_event'])) ?>
+        </p>
+        <?php if ($post['type'] === 'perdu'): ?>
+            <p class="poster-desc"><?= e(excerpt($post['description'], 260)) ?></p>
+        <?php else: ?>
+            <p class="poster-desc">C'est à vous ? Scannez le code et <?= $post['secret_question'] ? 'répondez à la question secrète' : 'décrivez un détail de l\'objet' ?> pour prouver qu'il vous appartient.</p>
+        <?php endif; ?>
+
+        <!-- QR code dessiné par app.js (qrcode.js) à partir de data-url -->
+        <div class="poster-qr-row">
+            <div id="qrcode" data-url="<?= e($postUrl) ?>"></div>
+            <div>
+                <div class="poster-scan">Scannez-moi&nbsp;!</div>
+                <div class="poster-url"><?= e($postUrl) ?></div>
+                <div class="poster-brand"><img src="assets/img/logo.svg" alt="" width="28" height="28"> Lqitha · objets perdus &amp; trouvés de Bizerte</div>
+            </div>
+        </div>
+    </div>
+</div>

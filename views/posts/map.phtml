@@ -1,0 +1,31 @@
+<!-- Vue de la carte (contrôleur : posts/map.php) -->
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-map"></i> La carte de Bizerte</h1>
+        <p class="text-body-secondary mb-0">Toutes les annonces en cours, là où les objets ont été perdus ou trouvés.</p>
+        <!-- Annonces sans repère, donc absentes de la carte -->
+        <?php if ($unlocated > 0): ?>
+            <p class="small text-body-secondary mb-0 mt-1">
+                <i class="bi bi-info-circle"></i>
+                <a href="index.php?type=perdu"><?= $unlocated ?> objet<?= $unlocated > 1 ? 's' : '' ?> perdu<?= $unlocated > 1 ? 's' : '' ?> sans lieu précis</a>
+                <?= $unlocated > 1 ? 'ne sont' : 'n\'est' ?> pas sur la carte.
+            </p>
+        <?php endif; ?>
+    </div>
+    <!-- Filtres d'affichage des repères et géolocalisation (maps.js) -->
+    <div class="d-flex flex-wrap gap-2">
+        <input type="checkbox" class="btn-check" id="show-perdu" checked autocomplete="off">
+        <label class="btn btn-outline-danger" for="show-perdu"><span class="dot dot-perdu"></span> Perdus (<?= $counts['perdu'] ?>)</label>
+        <input type="checkbox" class="btn-check" id="show-trouve" checked autocomplete="off">
+        <label class="btn btn-outline-success" for="show-trouve"><span class="dot dot-trouve"></span> Trouvés (<?= $counts['trouve'] ?>)</label>
+        <button type="button" class="btn btn-outline-primary" id="map-locate"><i class="bi bi-crosshair me-1"></i>Autour de moi</button>
+    </div>
+</div>
+
+<!-- Conteneur de la carte Leaflet -->
+<div class="card overflow-hidden">
+    <div id="full-map" class="map-box map-full"></div>
+</div>
+
+<!-- Repères transmis au JavaScript en JSON (js_json échappe les caractères dangereux) -->
+<script>window.LQ_MARKERS = <?= js_json($markers) ?>;</script>

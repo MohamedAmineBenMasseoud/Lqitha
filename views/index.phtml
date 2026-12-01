@@ -1,0 +1,100 @@
+<!-- Bandeau d'accueil -->
+<section class="hero mb-4 mb-lg-5" data-spotlight>
+    <!-- Décor animé : motif zellige qui dérive, halos colorés, projecteur qui suit la souris -->
+    <span class="lq-fx lq-pattern" aria-hidden="true"></span><span class="lq-fx lq-orb lq-orb-a" aria-hidden="true"></span><span class="lq-fx lq-orb lq-orb-b" aria-hidden="true"></span><span class="lq-fx lq-spot" aria-hidden="true"></span>
+    <div class="row align-items-end g-4 g-lg-5">
+        <div class="col-lg-7">
+            <span class="hero-kicker"><i class="bi bi-geo-alt-fill"></i> Bizerte <span class="hero-kicker-ar">بنزرت</span></span>
+            <h1 class="hero-title mt-3">Ahla <?= e($currentUser['prenom']) ?>.<br><em>Qu'est-ce qu'on retrouve</em> aujourd'hui&nbsp;?</h1>
+            <p class="hero-sub">Publiez un objet perdu ou trouvé : Lqitha cherche automatiquement les annonces correspondantes autour du lieu.</p>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a href="posts/add.php?type=perdu" class="btn btn-lost px-4"><i class="bi bi-search me-1"></i>J'ai perdu</a>
+                <a href="posts/add.php?type=trouve" class="btn btn-found px-4"><i class="bi bi-check2-circle me-1"></i>J'ai trouvé</a>
+                <a href="posts/map.php" class="btn btn-ghost-light px-4"><i class="bi bi-map me-1"></i>Voir la carte</a>
+            </div>
+        </div>
+        <!-- Colonne de droite : chiffres clés (data-count : animation de comptage dans app.js) -->
+        <div class="col-lg-5">
+            <!-- Compteurs façon tickets de consigne -->
+            <div class="hero-stats">
+                <div class="hero-stat"><div class="hero-stat-value" data-count="<?= (int) $stats['perdus'] ?>"><?= (int) $stats['perdus'] ?></div><div class="hero-stat-label">perdus</div></div>
+                <div class="hero-stat"><div class="hero-stat-value" data-count="<?= (int) $stats['trouves'] ?>"><?= (int) $stats['trouves'] ?></div><div class="hero-stat-label">trouvés</div></div>
+                <div class="hero-stat hero-stat-accent"><div class="hero-stat-value" data-count="<?= (int) $stats['rendus'] ?>"><?= (int) $stats['rendus'] ?></div><div class="hero-stat-label">rendus</div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Correspondances pour mes annonces -->
+<?php if ($myMatches): ?>
+    <section class="match-alert mb-4">
+        <div class="d-flex align-items-start gap-3">
+            <div class="match-alert-icon"><i class="bi bi-magic"></i></div>
+            <div class="flex-grow-1">
+                <h2 class="h6 fw-bold mb-1">Bonne nouvelle : des correspondances pour vos annonces !</h2>
+                <ul class="list-unstyled mb-0 small">
+                    <!-- Une ligne par annonce qui a des correspondances -->
+                    <?php foreach ($myMatches as $m): ?>
+                        <li class="mt-1">
+                            <a href="posts/details.php?id=<?= (int) $m['post']['id'] ?>#matches" class="fw-semibold">
+                                <?= e($m['post']['titre']) ?>
+                            </a>
+                            — <?= $m['count'] ?> annonce<?= $m['count'] > 1 ? 's' : '' ?>
+                            « <?= $m['post']['type'] === 'perdu' ? 'trouvé' : 'perdu' ?> » <?= $m['post']['lat'] !== null ? 'à proximité' : 'correspondante' . ($m['count'] > 1 ? 's' : '') ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </div>
+    </section>
+<?php endif; ?>
+
+<!-- Filtres (recherche en direct via AJAX, avec repli sans JavaScript) -->
+<form action="index.php" method="get" id="filters" class="filters-bar mb-4" role="search">
+    <div class="row g-2 align-items-center">
+        <!-- Recherche par mot-clé -->
+        <div class="col-12 col-lg-4">
+            <div class="input-group">
+                <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                <input type="search" name="q" class="form-control" placeholder="iPhone, clés, Corniche…" value="<?= e($filters['q']) ?>" aria-label="Rechercher">
+            </div>
+        </div>
+        <!-- Type d'annonce : perdus / trouvés / tous -->
+        <div class="col-12 col-sm-auto">
+            <div class="btn-group w-100" role="group" aria-label="Type">
+                <input type="radio" class="btn-check" name="type" id="type-perdu" value="perdu" <?= $filters['type'] === 'perdu' ? 'checked' : '' ?>>
+                <label class="btn btn-outline-danger" for="type-perdu">Perdus</label>
+                <input type="radio" class="btn-check" name="type" id="type-trouve" value="trouve" <?= $filters['type'] === 'trouve' ? 'checked' : '' ?>>
+                <label class="btn btn-outline-success" for="type-trouve">Trouvés</label>
+                <input type="radio" class="btn-check" name="type" id="type-all" value="tous" <?= $filters['type'] === 'tous' ? 'checked' : '' ?>>
+                <label class="btn btn-outline-secondary" for="type-all">Tous</label>
+            </div>
+        </div>
+        <!-- Catégorie -->
+        <div class="<?= is_admin() ? 'col-6 col-sm' : 'col-12 col-sm' ?>">
+            <select name="category" class="form-select" aria-label="Catégorie">
+                <option value="0">Toutes catégories</option>
+                <?php foreach ($categories as $cat): ?>
+                    <option value="<?= (int) $cat['id'] ?>" <?= $filters['category'] === (int) $cat['id'] ? 'selected' : '' ?>><?= e($cat['nom']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <?php if (is_admin()): ?>
+            <!-- Filtre de statut : seuls les administrateurs voient les annonces déjà rendues -->
+            <div class="col-6 col-sm">
+                <select name="status" class="form-select" aria-label="Statut">
+                    <option value="ouvert" <?= $filters['status'] === 'ouvert' ? 'selected' : '' ?>>En cours</option>
+                    <option value="rendu" <?= $filters['status'] === 'rendu' ? 'selected' : '' ?>>Rendus ✓</option>
+                    <option value="tous" <?= $filters['status'] === 'tous' ? 'selected' : '' ?>>Tous les statuts</option>
+                </select>
+            </div>
+        <?php endif; ?>
+        <!-- Sans JavaScript, un bouton permet d'envoyer le formulaire -->
+        <noscript><div class="col-auto"><button class="btn btn-primary">Filtrer</button></div></noscript>
+    </div>
+</form>
+
+<!-- Résultats : remplacés en AJAX par api/search.php à chaque changement de filtre -->
+<div id="results" class="position-relative" aria-live="polite">
+    <?php include __DIR__ . '/partials/post_list.phtml'; ?>
+</div>

@@ -1,0 +1,192 @@
+<!-- Vue des discussions (contrôleur : chat/messages.php) : liste à gauche, discussion ouverte à droite -->
+<div class="chat-shell card <?= $conv ? 'has-active' : '' ?>">
+
+    <!-- ===================== Liste des discussions ===================== -->
+    <aside class="chat-list">
+        <div class="chat-list-head">
+            <h1 class="h5 fw-bold mb-0"><i class="bi bi-chat-dots me-1"></i>Discussions</h1>
+        </div>
+
+        <!-- Aucune discussion -->
+        <?php if (!$conversations): ?>
+            <div class="text-center text-body-secondary p-4 small">
+                <i class="bi bi-chat-square-heart fs-2 d-block mb-2"></i>
+                Aucune discussion pour le moment.<br>
+                Une discussion s'ouvre automatiquement dès qu'une réclamation est acceptée.
+            </div>
+        <?php endif; ?>
+
+        <div class="chat-list-items">
+            <!-- Une ligne par discussion : avatar, nom, annonce, aperçu du dernier message, non-lus -->
+            <?php foreach ($conversations as $c): ?>
+                <a href="chat/messages.php?c=<?= (int) $c['claim_id'] ?>" data-claim="<?= (int) $c['claim_id'] ?>"
+                   class="chat-item <?= $conv && (int) $c['claim_id'] === (int) $conv['claim_id'] ? 'active' : '' ?> <?= $c['unread'] > 0 ? 'unread' : '' ?>">
+                    <img src="<?= e(avatar_url($c['avatar'])) ?>" alt="" class="avatar avatar-md">
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="chat-item-name text-truncate"><?= e($c['prenom'] . ' ' . $c['nom']) ?></span>
+                            <?php if ($c['last_at']): ?><span class="chat-item-time"><?= e(chat_time($c['last_at'])) ?></span><?php endif; ?>
+                        </div>
+                        <div class="chat-item-post text-truncate">
+                            <span class="dot dot-<?= e($c['type']) ?>"></span><?= e($c['titre']) ?>
+                        </div>
+                        <div class="d-flex justify-content-between gap-2">
+                            <span class="chat-item-preview text-truncate"><?= e(chat_preview($c, $userId)) ?></span>
+                            <?php if ($c['unread'] > 0): ?><span class="badge rounded-pill bg-danger"><?= (int) $c['unread'] ?></span><?php endif; ?>
+                            <?php if ($c['claim_status'] === 'conclue'): ?><span class="badge rounded-pill text-bg-success">Rendu</span>
+                            <?php elseif ($c['claim_status'] === 'refusee'): ?><span class="badge rounded-pill text-bg-secondary">Fermée</span><?php endif; ?>
+                        </div>
+                    </div>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </aside>
+
+    <!-- ===================== Discussion ouverte ===================== -->
+    <section class="chat-main">
+        <!-- Aucune discussion choisie -->
+        <?php if (!$conv): ?>
+            <div class="chat-empty">
+                <div class="empty-icon mb-3"><i class="bi bi-chat-heart"></i></div>
+                <h2 class="h5 fw-bold">Vos discussions</h2>
+                <p class="text-body-secondary mb-0">Choisissez une discussion pour vérifier l'objet,<br>échanger des photos et fixer un rendez-vous.</p>
+            </div>
+        <?php else: ?>
+            <!-- En-tête -->
+            <header class="chat-head">
+                <a href="chat/messages.php" class="btn btn-icon d-lg-none" aria-label="Retour"><i class="bi bi-arrow-left"></i></a>
+                <img src="<?= e(avatar_url($conv['avatar'])) ?>" alt="" class="avatar avatar-md">
+                <div class="flex-grow-1 min-w-0">
+                    <a href="users/profile.php?id=<?= (int) $conv['other_id'] ?>" class="fw-bold text-body d-block text-truncate"><?= e($conv['prenom'] . ' ' . $conv['nom']) ?></a>
+                    <a href="posts/details.php?id=<?= (int) $conv['post_id'] ?>" class="small text-body-secondary d-block text-truncate">
+                        <span class="badge-type badge-<?= e($conv['type']) ?> position-static badge-xs"><?= type_label($conv['type']) ?></span>
+                        <?= e($conv['titre']) ?>
+                    </a>
+                </div>
+                <?php if ($conv['can_confirm']): ?>
+                    <!-- L'auteur confirme la remise APRÈS avoir réellement récupéré / rendu l'objet -->
+                    <form action="chat/action.php" method="post" data-chat-form
+                          data-confirm="<?= e($conv['type'] === 'perdu'
+                              ? "Confirmez-vous avoir bien récupéré votre objet auprès de " . $conv['prenom'] . " ? L'annonce sera clôturée."
+                              : "Confirmez-vous avoir bien rendu l'objet à " . $conv['prenom'] . " ? L'annonce sera clôturée.") ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="claim_id" value="<?= (int) $conv['claim_id'] ?>">
+                        <input type="hidden" name="action" value="received">
+                        <button class="btn btn-success btn-sm px-3" title="<?= e(received_label($conv['type'])) ?>">
+                            <i class="bi bi-check2-circle"></i><span class="d-none d-md-inline ms-1"><?= e(received_label($conv['type'])) ?></span>
+                        </button>
+                    </form>
+                <?php endif; ?>
+                <a href="posts/details.php?id=<?= (int) $conv['post_id'] ?>" class="btn btn-outline-secondary btn-sm px-3" title="Voir l'annonce">
+                    <i class="bi bi-box-arrow-up-right"></i><span class="d-none d-md-inline ms-1">Voir l'annonce</span>
+                </a>
+                <?php if ($conv['can_cancel']): ?>
+                    <!-- Fermer une discussion qui ne concerne pas le bon objet -->
+                    <form action="chat/action.php" method="post" data-chat-form
+                          data-confirm="Ce n'est pas le bon objet ? Cette discussion sera fermée (l'annonce reste ouverte pour les autres demandes).">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="claim_id" value="<?= (int) $conv['claim_id'] ?>">
+                        <input type="hidden" name="action" value="cancel">
+                        <button class="btn btn-outline-danger btn-sm" title="Ce n'est pas le bon objet" aria-label="Ce n'est pas le bon objet">
+                            <i class="bi bi-x-octagon"></i>
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </header>
+
+            <!-- État de la remise -->
+            <?php // Bandeau selon l'état : remise confirmée, en attente de l'auteur, ou consigne pour l'auteur ?>
+            <?php if ($conv['claim_status'] === 'conclue'): ?>
+                <div class="chat-status chat-status-done">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <?= $conv['type'] === 'perdu' ? 'Objet récupéré' : 'Objet rendu à son propriétaire' ?> — l'annonce est clôturée. Merci !
+                </div>
+            <?php elseif ($conv['can_cancel'] && !$conv['is_owner']): ?>
+                <div class="chat-status">
+                    <i class="bi bi-hourglass-split"></i>
+                    Une fois l'objet remis, <?= e($conv['prenom']) ?> confirmera la remise ici et l'annonce sera clôturée.
+                </div>
+            <?php elseif ($conv['can_confirm']): ?>
+                <div class="chat-status">
+                    <i class="bi bi-info-circle"></i>
+                    Vérifiez l'objet et fixez un rendez-vous. Après la remise, cliquez sur
+                    « <?= e(received_label($conv['type'])) ?> ».
+                </div>
+            <?php endif; ?>
+
+            <!-- Rendez-vous confirmé (épinglé) -->
+            <div id="chat-pinned"><?php include __DIR__ . '/../partials/chat_pinned.phtml'; ?></div>
+
+            <!-- data-last-id et data-state servent au rafraîchissement automatique (assets/js/chat.js) -->
+            <!-- Messages -->
+            <div class="chat-messages" id="chat-messages"
+                 data-claim="<?= (int) $conv['claim_id'] ?>" data-last-id="<?= $lastId ?>"
+                 data-state="<?= e($conv['claim_status'] . '|' . $conv['post_status']) ?>">
+                <!-- Message d'accueil de la discussion, puis historique -->
+                <div class="chat-intro">
+                    <i class="bi bi-shield-check"></i>
+                    Discussion privée entre vous et <?= e($conv['prenom']) ?> au sujet de « <?= e($conv['titre']) ?> ».
+                    Vérifiez que c'est bien le bon objet, puis fixez un rendez-vous dans un lieu public.
+                </div>
+                <?= render_messages($messages, $conv, $userId) ?>
+            </div>
+
+            <!-- Zone de saisie -->
+            <!-- Formulaires visibles seulement si la discussion est encore ouverte -->
+            <?php if ($conv['can_write']): ?>
+                <footer class="chat-composer">
+                    <!-- Proposer un rendez-vous -->
+                    <form action="chat/action.php" method="post" class="meetup-form d-none" id="meetup-form" data-chat-form>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="claim_id" value="<?= (int) $conv['claim_id'] ?>">
+                        <input type="hidden" name="action" value="meetup">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong class="small"><i class="bi bi-calendar-plus me-1"></i>Proposer un rendez-vous</strong>
+                            <button type="button" class="btn-close btn-sm" data-meetup-toggle aria-label="Fermer"></button>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-sm-5">
+                                <input type="datetime-local" name="meetup_at" class="form-control form-control-sm" required
+                                       min="<?= date('Y-m-d\TH:i') ?>" max="<?= date('Y-m-d\TH:i', strtotime('+60 days')) ?>" aria-label="Date et heure">
+                            </div>
+                            <div class="col-sm-7">
+                                <input type="text" name="meetup_place" class="form-control form-control-sm" maxlength="150" required placeholder="Lieu (ex. : Café de la gare)" aria-label="Lieu">
+                            </div>
+                            <div class="col-12">
+                                <input type="text" name="body" class="form-control form-control-sm" maxlength="500" placeholder="Petit mot (facultatif)" aria-label="Message">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-sm px-3 mt-2"><i class="bi bi-send me-1"></i>Envoyer la proposition</button>
+                    </form>
+
+                    <!-- Message / photo -->
+                    <form action="chat/action.php" method="post" enctype="multipart/form-data" class="composer-form" id="composer" data-chat-form>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="claim_id" value="<?= (int) $conv['claim_id'] ?>">
+                        <input type="hidden" name="action" value="send">
+                        <!-- Aperçu de la photo choisie avant l'envoi -->
+                        <div class="composer-preview d-none" id="composer-preview">
+                            <img src="" alt="">
+                            <button type="button" class="btn-close btn-sm" id="composer-preview-remove" aria-label="Retirer la photo"></button>
+                        </div>
+                        <!-- Photo, rendez-vous, texte, bouton d'envoi -->
+                        <div class="composer-row">
+                            <label class="btn btn-icon" title="Envoyer une photo">
+                                <i class="bi bi-image"></i>
+                                <input type="file" name="photo" id="composer-photo" accept="image/jpeg,image/png,image/webp,image/gif" class="d-none">
+                            </label>
+                            <button type="button" class="btn btn-icon" title="Proposer un rendez-vous" data-meetup-toggle><i class="bi bi-calendar-plus"></i></button>
+                            <textarea name="body" rows="1" class="form-control composer-input" maxlength="2000" placeholder="Écrire un message…" aria-label="Message"></textarea>
+                            <button class="btn btn-primary composer-send" aria-label="Envoyer"><i class="bi bi-send-fill"></i></button>
+                        </div>
+                    </form>
+                </footer>
+            <!-- Discussion fermée : plus d'envoi possible -->
+            <?php else: ?>
+                <footer class="chat-closed">
+                    <i class="bi bi-lock"></i> Cette discussion est fermée : la remise a été annulée.
+                </footer>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+</div>

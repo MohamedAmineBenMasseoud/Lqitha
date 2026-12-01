@@ -1,0 +1,6 @@
+.git
+.devcontainer
+docker-compose.yml
+README.md
+PHOTO_CREDITS.md
+*.md

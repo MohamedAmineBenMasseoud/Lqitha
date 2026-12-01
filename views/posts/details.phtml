@@ -1,0 +1,332 @@
+<?php // Vue du détail d'une annonce (contrôleur : posts/details.php) ; badge honorifique de l'auteur ?>
+<?php $hero = hero_badge((int) $post['user_points']); ?>
+<a href="index.php" class="back-link"><i class="bi bi-arrow-left"></i> Toutes les annonces</a>
+
+<div class="row g-4 mt-1">
+    <!-- ================= Colonne principale ================= -->
+    <div class="col-lg-8">
+        <article class="card detail-card overflow-hidden">
+            <!-- Photo (ou icône de la catégorie), badge du type et tampon « Rendu » -->
+            <div class="detail-media media-<?= e($post['type']) ?> <?= $post['status'] === 'rendu' ? 'is-returned' : '' ?>">
+                <?php if ($post['photo']): ?>
+                    <img src="<?= e(photo_url($post['photo'])) ?>" alt="<?= e($post['titre']) ?>">
+                <?php else: ?>
+                    <div class="media-placeholder"><i class="bi <?= e($post['icone']) ?>"></i></div>
+                <?php endif; ?>
+                <span class="badge-type badge-<?= e($post['type']) ?> badge-lg"><?= type_label($post['type']) ?></span>
+                <?php if ($post['status'] === 'rendu'): ?>
+                    <div class="returned-stamp"><i class="bi bi-check2-circle"></i> Rendu à son propriétaire</div>
+                <?php endif; ?>
+            </div>
+
+            <div class="card-body p-4 p-lg-5">
+                <!-- Catégorie, date de l'événement et lieu -->
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="chip"><i class="bi <?= e($post['icone']) ?>"></i> <?= e($post['categorie']) ?></span>
+                    <span class="chip"><i class="bi bi-calendar-event"></i> <?= type_label($post['type']) ?> le <?= e(fr_date($post['date_event'])) ?>
+                        <span class="text-body-secondary">(<?= $days === 0 ? "aujourd'hui" : ($days === 1 ? 'hier' : "il y a $days jours") ?>)</span></span>
+                    <span class="chip"><i class="bi bi-geo-alt"></i> <?= e(lieu_label($post['lieu'])) ?></span>
+                </div>
+
+                <!-- Titre et description (nl2br conserve les retours à la ligne) -->
+                <h1 class="detail-title"><?= e($post['titre']) ?></h1>
+                <p class="detail-desc"><?= nl2br(e($post['description'])) ?></p>
+
+                <!-- Dates de publication et de modification -->
+                <div class="small text-body-secondary mt-4">
+                    Publiée <?= e(time_ago($post['created_at'])) ?> · le <?= e(fr_date($post['created_at'], true)) ?>
+                    <?php if ($post['updated_at']): ?> · modifiée <?= e(time_ago($post['updated_at'])) ?><?php endif; ?>
+                </div>
+            </div>
+        </article>
+
+        <!-- ================= Réclamations reçues (auteur / admin) ================= -->
+        <?php if ($canManage): ?>
+            <section class="mt-4" id="claims">
+                <h2 class="section-title"><i class="bi bi-inboxes"></i> Réclamations reçues <span class="badge rounded-pill text-bg-secondary"><?= count($claims) ?></span></h2>
+
+                <!-- Aucune réclamation reçue -->
+                <?php if (!$claims): ?>
+                    <div class="card card-soft p-4 text-center text-body-secondary">
+                        <i class="bi bi-hourglass fs-3 d-block mb-2"></i>
+                        Aucune réclamation pour le moment. Partagez l'annonce ou imprimez l'affiche pour la faire connaître !
+                    </div>
+                <?php endif; ?>
+
+                <div class="vstack gap-3">
+                    <!-- Une carte par réclamation reçue -->
+                    <?php foreach ($claims as $claim): ?>
+                        <div class="card claim-card claim-<?= e($claim['status']) ?>">
+                            <div class="card-body p-4">
+                                <!-- Membre qui réclame et statut de la demande -->
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <img src="<?= e(avatar_url($claim['avatar'])) ?>" alt="" class="avatar avatar-md">
+                                    <div class="flex-grow-1">
+                                        <a href="users/profile.php?id=<?= (int) $claim['claimer_id'] ?>" class="fw-semibold text-body"><?= e($claim['prenom'] . ' ' . $claim['nom']) ?></a>
+                                        <div class="small text-body-secondary"><?= e(time_ago($claim['created_at'])) ?></div>
+                                    </div>
+                                    <?= claim_status_badge($claim['status']) ?>
+                                </div>
+
+                                <!-- Réponse à la question secrète, que l'auteur compare à la vraie réponse -->
+                                <?php if ($post['type'] === 'trouve' && $post['secret_question'] && $claim['reponse'] !== null): ?>
+                                    <div class="secret-answer mb-3">
+                                        <div class="small text-body-secondary"><i class="bi bi-shield-lock me-1"></i><?= e($post['secret_question']) ?></div>
+                                        <div class="fw-semibold">« <?= e($claim['reponse']) ?> »</div>
+                                    </div>
+                                <?php endif; ?>
+                                <p class="mb-0"><?= nl2br(e($claim['message'])) ?></p>
+
+                                <!-- Demande acceptée : coordonnées et accès à la discussion -->
+                                <?php if (in_array($claim['status'], ['acceptee', 'conclue'], true)): ?>
+                                    <div class="contact-box mt-3">
+                                        <i class="bi bi-person-lines-fill"></i>
+                                        <div>
+                                            <div class="small fw-semibold">Coordonnées partagées</div>
+                                            <a href="mailto:<?= e($claim['email']) ?>"><?= e($claim['email']) ?></a>
+                                            <?php if ($claim['telephone']): ?> · <a href="tel:<?= e($claim['telephone']) ?>"><?= e($claim['telephone']) ?></a><?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <?php if ($isOwner): ?>
+                                        <div class="d-flex flex-wrap gap-2 mt-3">
+                                            <a href="chat/messages.php?c=<?= (int) $claim['id'] ?>" class="btn btn-primary">
+                                                <i class="bi bi-chat-dots me-1"></i>Discussion avec <?= e($claim['prenom']) ?>
+                                            </a>
+                                            <?php if ($claim['status'] === 'acceptee' && $post['status'] === 'ouvert'): ?>
+                                                <!-- Confirmation de la remise : seulement après avoir réellement récupéré / rendu l'objet -->
+                                                <form action="chat/action.php" method="post"
+                                                      data-confirm="<?= e($post['type'] === 'perdu'
+                                                          ? 'Confirmez-vous avoir bien récupéré votre objet auprès de ' . $claim['prenom'] . ' ? L\'annonce sera clôturée.'
+                                                          : 'Confirmez-vous avoir bien rendu l\'objet à ' . $claim['prenom'] . ' ? L\'annonce sera clôturée.') ?>">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="claim_id" value="<?= (int) $claim['id'] ?>">
+                                                    <input type="hidden" name="action" value="received">
+                                                    <button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i><?= e(received_label($post['type'])) ?></button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+
+                                <!-- Demande en attente : l'auteur peut l'accepter ou la refuser -->
+                                <?php if ($isOwner && $claim['status'] === 'en_attente' && $post['status'] === 'ouvert'): ?>
+                                    <div class="d-flex flex-wrap gap-2 mt-3">
+                                        <form action="claims/action.php" method="post" data-confirm="Accepter cette demande ? Une discussion privée s'ouvrira et vos coordonnées seront partagées. L'annonce reste ouverte jusqu'à ce que vous confirmiez la remise.">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="claim_id" value="<?= (int) $claim['id'] ?>">
+                                            <input type="hidden" name="action" value="accept">
+                                            <button class="btn btn-success px-3"><i class="bi bi-check-lg me-1"></i>Accepter</button>
+                                        </form>
+                                        <form action="claims/action.php" method="post" data-confirm="Refuser cette réclamation ?">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="claim_id" value="<?= (int) $claim['id'] ?>">
+                                            <input type="hidden" name="action" value="refuse">
+                                            <button class="btn btn-outline-secondary px-3"><i class="bi bi-x-lg me-1"></i>Refuser</button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <!-- ================= Correspondances ================= -->
+        <?php if ($post['status'] === 'ouvert'): ?>
+            <section class="mt-4" id="matches">
+                <!-- Titre adapté au point de vue (auteur ou visiteur) et au type d'annonce -->
+                <h2 class="section-title">
+                    <i class="bi bi-magic"></i>
+                    <?php if ($isOwner && $post['type'] === 'perdu'): ?>Peut-être le vôtre ?
+                    <?php elseif ($isOwner): ?>Son propriétaire l'a peut-être signalé
+                    <?php else: ?>Annonces correspondantes<?php endif; ?>
+                </h2>
+                <p class="small text-body-secondary mb-3">
+                    Annonces « <?= $post['type'] === 'perdu' ? 'trouvé' : 'perdu' ?> » de la même catégorie,
+                    <?php if ($post['lat'] !== null): ?>
+                        à moins de <?= MATCH_RADIUS_KM ?> km et compatibles avec la date.
+                    <?php else: ?>
+                        compatibles avec la date (lieu non précisé : la distance n'est pas prise en compte).
+                    <?php endif; ?>
+                </p>
+
+                <?php if (!$matches): ?>
+                    <div class="card card-soft p-4 text-center text-body-secondary">
+                        <i class="bi bi-radar fs-3 d-block mb-2"></i>
+                        Aucune correspondance pour l'instant. Lqitha continue de surveiller les nouvelles annonces.
+                    </div>
+                <?php else: ?>
+                    <!-- Une carte par correspondance, avec son score de 0 à 100 % -->
+                    <div class="row g-3">
+                        <?php foreach ($matches as $m): ?>
+                            <div class="col-md-6">
+                                <a href="posts/details.php?id=<?= (int) $m['id'] ?>" class="match-card card h-100">
+                                    <div class="d-flex gap-3 p-3 align-items-center">
+                                        <div class="match-thumb media-<?= e($m['type']) ?>">
+                                            <?php if ($m['photo']): ?>
+                                                <img src="<?= e(photo_url($m['photo'])) ?>" alt="">
+                                            <?php else: ?>
+                                                <i class="bi <?= e($m['icone']) ?>"></i>
+                                            <?php endif; ?>
+                                        </div>
+                                        <div class="flex-grow-1 min-w-0">
+                                            <div class="fw-semibold text-body text-truncate"><?= e($m['titre']) ?></div>
+                                            <div class="small text-body-secondary">
+                                                <i class="bi bi-geo-alt"></i> <?= e($m['distance_label']) ?> ·
+                                                <?= type_label($m['type']) ?> le <?= e(date_format(date_create($m['date_event']), 'd/m')) ?>
+                                            </div>
+                                        </div>
+                                        <!-- Cercle de score (la variable CSS --score dessine l'anneau) -->
+                                        <div class="match-score" style="--score: <?= (int) $m['score'] ?>">
+                                            <span><?= (int) $m['score'] ?>%</span>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+    </div>
+
+    <!-- ================= Colonne latérale ================= -->
+    <div class="col-lg-4">
+        <div class="vstack gap-4 sticky-lg-top" style="top: 90px;">
+
+            <!-- Action principale -->
+            <!-- Pas de demande en cours : formulaire de réclamation -->
+            <?php if ($canClaim): ?>
+                <div class="card action-card action-<?= e($post['type']) ?>">
+                    <div class="card-body p-4">
+                        <?php if ($post['type'] === 'trouve'): ?>
+                            <h2 class="h5 fw-bold"><i class="bi bi-hand-index-thumb me-1"></i> C'est à moi !</h2>
+                            <?php if ($post['secret_question']): ?>
+                                <p class="small mb-3">Pour prouver que l'objet vous appartient, répondez à la question secrète de la personne qui l'a trouvé.</p>
+                            <?php else: ?>
+                                <p class="small mb-3">Décrivez un détail que seul le propriétaire connaît (marque, contenu, signe distinctif…) pour prouver que l'objet est à vous.</p>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <h2 class="h5 fw-bold"><i class="bi bi-hand-thumbs-up me-1"></i> Je l'ai trouvé !</h2>
+                            <p class="small mb-3">Vous avez cet objet ? Prévenez son propriétaire : vous gagnerez <strong><?= POINTS_PER_RETURN ?> points héros</strong> s'il confirme.</p>
+                        <?php endif; ?>
+
+                        <!-- Demande précédente refusée : on peut en renvoyer une -->
+                        <?php if ($myClaim && $myClaim['status'] === 'refusee'): ?>
+                            <div class="small text-body-secondary mb-3"><i class="bi bi-arrow-repeat me-1"></i>Votre demande précédente n'a pas abouti. Vous pouvez en envoyer une nouvelle avec plus de détails.</div>
+                        <?php endif; ?>
+                        <!-- Envoi de la réclamation (claims/create.php) -->
+                        <form action="claims/create.php" method="post">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
+                            <?php if ($post['type'] === 'trouve' && $post['secret_question']): ?>
+                                <label for="reponse" class="form-label small fw-semibold"><i class="bi bi-shield-lock-fill me-1"></i><?= e($post['secret_question']) ?></label>
+                                <input type="text" class="form-control mb-3" id="reponse" name="reponse" maxlength="255" required placeholder="Votre réponse">
+                            <?php endif; ?>
+                            <label for="message" class="form-label small fw-semibold">Message</label>
+                            <textarea class="form-control mb-3" id="message" name="message" rows="3" maxlength="1000" required
+                                      placeholder="<?= $post['type'] === 'trouve' ? 'Où et quand l\'avez-vous perdu ?' : 'Où et quand l\'avez-vous trouvé ?' ?>"></textarea>
+                            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-send me-1"></i>Envoyer</button>
+                        </form>
+                    </div>
+                </div>
+            <!-- Demande déjà envoyée : son statut, puis le contact une fois acceptée -->
+            <?php elseif ($myClaim): ?>
+                <div class="card action-card">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h2 class="h6 fw-bold mb-0">Votre demande</h2>
+                            <?= claim_status_badge($myClaim['status']) ?>
+                        </div>
+                        <p class="small text-body-secondary mb-0"><?= nl2br(e($myClaim['message'])) ?></p>
+                        <?php if ($myClaim['status'] === 'acceptee'): ?>
+                            <p class="small mt-2 mb-0"><i class="bi bi-info-circle"></i> Discutez avec <?= e($post['prenom']) ?> pour organiser la remise : <?= e($post['prenom']) ?> confirmera une fois l'objet remis.</p>
+                        <?php endif; ?>
+                        <?php if (in_array($myClaim['status'], ['acceptee', 'conclue'], true)): ?>
+                            <div class="contact-box mt-3">
+                                <i class="bi bi-person-lines-fill"></i>
+                                <div>
+                                    <div class="small fw-semibold">Contactez <?= e($post['prenom']) ?></div>
+                                    <a href="mailto:<?= e($post['user_email']) ?>"><?= e($post['user_email']) ?></a>
+                                    <?php if ($post['user_telephone']): ?> · <a href="tel:<?= e($post['user_telephone']) ?>"><?= e($post['user_telephone']) ?></a><?php endif; ?>
+                                </div>
+                            </div>
+                            <a href="chat/messages.php?c=<?= (int) $myClaim['id'] ?>" class="btn btn-primary w-100 mt-3">
+                                <i class="bi bi-chat-dots me-1"></i>Ouvrir la discussion
+                            </a>
+                        <?php elseif ($myClaim['status'] === 'en_attente'): ?>
+                            <p class="small mt-2 mb-0"><i class="bi bi-hourglass-split"></i> <?= e($post['prenom']) ?> doit encore examiner votre demande.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <!-- Auteur -->
+            <div class="card">
+                <div class="card-body p-4">
+                    <div class="small text-body-secondary mb-2">Publiée par</div>
+                    <a href="users/profile.php?id=<?= (int) $post['user_id'] ?>" class="d-flex align-items-center gap-3 text-decoration-none">
+                        <img src="<?= e(avatar_url($post['avatar'])) ?>" alt="" class="avatar avatar-lg">
+                        <div>
+                            <div class="fw-bold text-body"><?= e($post['prenom'] . ' ' . $post['user_nom']) ?><?= $isOwner ? ' <span class="text-body-secondary fw-normal">(vous)</span>' : '' ?></div>
+                            <span class="hero-badge <?= e($hero['class']) ?>"><i class="bi <?= e($hero['icon']) ?>"></i> <?= e($hero['label']) ?></span>
+                            <div class="small text-body-secondary mt-1">Membre depuis <?= e(fr_date($post['user_since'])) ?></div>
+                        </div>
+                    </a>
+                    <?php if (!$isOwner): ?>
+                        <div class="small text-body-secondary mt-3"><i class="bi bi-lock me-1"></i>Les coordonnées sont partagées uniquement après acceptation d'une réclamation.</div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Carte -->
+            <!-- Mini-carte Leaflet (initialisée par maps.js grâce aux attributs data-) -->
+            <?php if ($post['lat'] !== null): ?>
+                <div class="card overflow-hidden">
+                    <div id="detail-map" class="map-box map-small" data-lat="<?= e($post['lat']) ?>" data-lng="<?= e($post['lng']) ?>" data-type="<?= e($post['type']) ?>"></div>
+                    <div class="card-body py-3 small">
+                        <i class="bi bi-geo-alt-fill text-primary me-1"></i><?= e(lieu_label($post['lieu'])) ?>
+                        <a href="https://www.openstreetmap.org/?mlat=<?= e($post['lat']) ?>&amp;mlon=<?= e($post['lng']) ?>#map=17/<?= e($post['lat']) ?>/<?= e($post['lng']) ?>" target="_blank" rel="noopener" class="float-end">Itinéraire <i class="bi bi-box-arrow-up-right"></i></a>
+                    </div>
+                </div>
+            <?php else: ?>
+                <!-- Objet perdu sans repère sur la carte -->
+                <div class="card card-soft">
+                    <div class="card-body p-4 text-center text-body-secondary">
+                        <i class="bi bi-question-circle fs-3 d-block mb-2"></i>
+                        <div class="fw-semibold text-body"><?= $post['lieu'] ? e($post['lieu']) : 'Lieu inconnu' ?></div>
+                        <div class="small">Pas de position précise sur la carte : <?= e($post['prenom']) ?> ne sait pas exactement où l'objet a été perdu.</div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <!-- Outils : partage, affiche, et gestion pour l'auteur / l'administrateur -->
+            <!-- Outils -->
+            <div class="card">
+                <div class="card-body p-3 d-grid gap-2">
+                    <button type="button" class="btn btn-light" data-share="<?= e($post['titre']) ?>"><i class="bi bi-share me-1"></i>Partager le lien</button>
+                    <a href="posts/poster.php?id=<?= (int) $post['id'] ?>" target="_blank" class="btn btn-light"><i class="bi bi-printer me-1"></i>Imprimer l'affiche avec QR code</a>
+
+                    <!-- Réservé à l'auteur ou à l'administrateur -->
+                    <?php if ($canManage): ?>
+                        <hr class="my-1">
+                        <a href="posts/edit.php?id=<?= (int) $post['id'] ?>" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Modifier</a>
+                        <?php if ($isOwner && $post['status'] === 'ouvert'): ?>
+                            <form action="posts/resolve.php" method="post" data-confirm="Marquer cette annonce comme résolue ? Les réclamations en attente seront refusées.">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int) $post['id'] ?>">
+                                <button class="btn btn-outline-success w-100"><i class="bi bi-check2-all me-1"></i>Marquer comme résolue</button>
+                            </form>
+                        <?php endif; ?>
+                        <form action="posts/delete.php" method="post" data-confirm="Supprimer définitivement cette annonce ?">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="id" value="<?= (int) $post['id'] ?>">
+                            <button class="btn btn-outline-danger w-100"><i class="bi bi-trash me-1"></i>Supprimer<?= !$isOwner ? ' (admin)' : '' ?></button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

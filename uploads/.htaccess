@@ -1,0 +1,5 @@
+# Sécurité : aucun script ne peut être exécuté dans le dossier des fichiers envoyés
+Options -Indexes
+<FilesMatch "\.(php\d?|phtml|phar|pht|cgi|pl|py|sh|html?)$">
+    Require all denied
+</FilesMatch>

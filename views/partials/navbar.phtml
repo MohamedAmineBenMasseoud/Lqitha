@@ -1,0 +1,83 @@
+<!-- Barre de navigation principale (collée en haut de l'écran) -->
+<nav class="navbar navbar-expand-lg sticky-top lq-navbar">
+    <!-- Logo -->
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
+            <img src="assets/img/logo.svg" alt="" width="34" height="34">
+            <span class="brand-text">Lqitha<span class="brand-ar">لقيتها</span></span>
+        </a>
+
+        <!-- Actions à droite : publier, discussions, notifications, modes d'affichage, compte -->
+        <div class="d-flex align-items-center gap-2 order-lg-last">
+            <a href="posts/add.php" class="btn btn-primary btn-sm px-3 d-none d-sm-inline-flex align-items-center gap-1">
+                <i class="bi bi-plus-lg"></i> Publier
+            </a>
+
+            <a href="chat/messages.php" class="btn btn-icon position-relative <?= nav_active('chat/messages.php') ? 'text-primary' : '' ?>" title="Discussions">
+                <i class="bi bi-chat-dots"></i>
+                <!-- Badges toujours présents (masqués à 0) : mis à jour en direct par notifications.js -->
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger <?= $unreadMessages > 0 ? '' : 'd-none' ?>" data-live-badge="messages"><?= $unreadMessages ?></span>
+            </a>
+
+            <a href="users/profile.php#claims-received" class="btn btn-icon position-relative" title="Réclamations en attente">
+                <i class="bi bi-bell"></i>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger <?= $pendingClaims > 0 ? '' : 'd-none' ?>" data-live-badge="claims"><?= $pendingClaims ?></span>
+            </a>
+
+            <!-- Mode « verre liquide » (géré dans app.js) -->
+            <button type="button" class="btn btn-icon" id="glass-toggle" title="Mode verre liquide" aria-label="Activer le mode verre liquide" aria-pressed="false">
+                <i class="bi bi-droplet-half"></i>
+            </button>
+
+            <!-- Thème clair / sombre (géré dans app.js) -->
+            <button type="button" class="btn btn-icon" id="theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème">
+                <i class="bi bi-moon-stars"></i>
+            </button>
+
+            <!-- Menu du compte -->
+            <div class="dropdown">
+                <button class="btn p-0 border-0" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mon compte">
+                    <img src="<?= e(avatar_url($currentUser['avatar'])) ?>" alt="" class="avatar avatar-sm">
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-2">
+                    <li class="px-3 py-2">
+                        <div class="fw-semibold"><?= e($currentUser['prenom'] . ' ' . $currentUser['nom']) ?></div>
+                        <div class="small text-body-secondary"><i class="bi bi-lightning-charge-fill text-warning"></i> <?= (int) $currentUser['points'] ?> points</div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item rounded-3" href="users/profile.php"><i class="bi bi-person me-2"></i>Mon profil</a></li>
+                    <li><a class="dropdown-item rounded-3" href="users/profile.php#settings"><i class="bi bi-gear me-2"></i>Paramètres</a></li>
+                    <?php if (is_admin()): ?>
+                        <li><a class="dropdown-item rounded-3" href="admin/dashboard.php"><i class="bi bi-speedometer2 me-2"></i>Administration</a></li>
+                    <?php endif; ?>
+                    <li><hr class="dropdown-divider"></li>
+                    <!-- La déconnexion passe par un formulaire POST protégé par jeton CSRF -->
+                    <li>
+                        <form action="auth/logout.php" method="post">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="dropdown-item rounded-3 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Déconnexion</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Bouton du menu sur petit écran -->
+            <button class="navbar-toggler border-0 px-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menu">
+                <i class="bi bi-list fs-3"></i>
+            </button>
+        </div>
+
+        <!-- Liens principaux (repliés dans un menu sur mobile) -->
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav mx-lg-auto gap-lg-1">
+                <li class="nav-item"><a class="nav-link <?= nav_active('index.php', 'posts/details.php') ?>" href="index.php"><i class="bi bi-grid me-1"></i>Annonces</a></li>
+                <li class="nav-item"><a class="nav-link <?= nav_active('posts/map.php') ?>" href="posts/map.php"><i class="bi bi-map me-1"></i>Carte</a></li>
+                <li class="nav-item"><a class="nav-link <?= nav_active('users/leaderboard.php') ?>" href="users/leaderboard.php"><i class="bi bi-trophy me-1"></i>Héros</a></li>
+                <?php if (is_admin()): ?>
+                    <li class="nav-item"><a class="nav-link <?= nav_active('admin/dashboard.php', 'admin/users.php', 'admin/categories.php') ?>" href="admin/dashboard.php"><i class="bi bi-speedometer2 me-1"></i>Admin</a></li>
+                <?php endif; ?>
+                <li class="nav-item d-sm-none"><a class="nav-link" href="posts/add.php"><i class="bi bi-plus-circle me-1"></i>Publier une annonce</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>

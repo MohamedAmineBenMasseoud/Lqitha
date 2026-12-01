@@ -1,0 +1,84 @@
+<?php
+/**
+ * Un message de discussion.
+ * @var array $msg     message (avec prenom, avatar de l'expéditeur)
+ * @var array $conv    discussion (get_conversation)
+ * @var int   $userId  utilisateur connecté
+ */
+$mine = $msg['sender_id'] !== null && (int) $msg['sender_id'] === $userId;
+?>
+<?php // Trois types de messages : système (automatique), rendez-vous, ou message normal (texte / photo) ?>
+<?php if ($msg['kind'] === 'system'): ?>
+    <div class="msg msg-system" id="msg-<?= (int) $msg['id'] ?>" data-id="<?= (int) $msg['id'] ?>">
+        <span><i class="bi bi-info-circle me-1"></i><?= e($msg['body']) ?></span>
+    </div>
+
+<?php elseif ($msg['kind'] === 'meetup'): ?>
+    <?php // Rendez-vous : on peut y répondre seulement si on n'en est pas l'auteur et que la discussion est ouverte ?>
+    <?php
+    $status = $msg['meetup_status'];
+    $canAnswer = $status === 'propose' && !$mine && $conv['can_write'];
+    ?>
+    <div class="msg <?= $mine ? 'msg-mine' : 'msg-theirs' ?>" id="msg-<?= (int) $msg['id'] ?>" data-id="<?= (int) $msg['id'] ?>">
+        <?php if (!$mine): ?><img src="<?= e(avatar_url($msg['avatar'])) ?>" alt="" class="avatar msg-avatar"><?php endif; ?>
+        <div class="meetup-card meetup-<?= e($status) ?>">
+            <div class="meetup-head"><i class="bi bi-calendar2-check"></i> Proposition de rendez-vous</div>
+            <div class="meetup-when"><?= e(fr_date($msg['meetup_at'], true)) ?></div>
+            <div class="meetup-where"><i class="bi bi-geo-alt-fill"></i> <?= e($msg['meetup_place']) ?></div>
+            <?php if ($msg['body']): ?><div class="meetup-note"><?= nl2br(e($msg['body'])) ?></div><?php endif; ?>
+
+            <!-- Statut du rendez-vous : confirmé, refusé, boutons de réponse, ou en attente -->
+            <?php if ($status === 'accepte'): ?>
+                <div class="meetup-state text-success"><i class="bi bi-check-circle-fill"></i> Rendez-vous confirmé</div>
+            <?php elseif ($status === 'refuse'): ?>
+                <div class="meetup-state text-body-secondary"><i class="bi bi-x-circle"></i> Proposition refusée</div>
+            <?php elseif ($canAnswer): ?>
+                <div class="d-flex gap-2 mt-2">
+                    <!-- Accepter le rendez-vous -->
+                    <form action="chat/action.php" method="post" data-chat-form>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="claim_id" value="<?= (int) $conv['claim_id'] ?>">
+                        <input type="hidden" name="action" value="meetup_answer">
+                        <input type="hidden" name="message_id" value="<?= (int) $msg['id'] ?>">
+                        <input type="hidden" name="answer" value="accept">
+                        <button class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Accepter</button>
+                    </form>
+                    <!-- Refuser le rendez-vous -->
+                    <form action="chat/action.php" method="post" data-chat-form>
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="claim_id" value="<?= (int) $conv['claim_id'] ?>">
+                        <input type="hidden" name="action" value="meetup_answer">
+                        <input type="hidden" name="message_id" value="<?= (int) $msg['id'] ?>">
+                        <input type="hidden" name="answer" value="refuse">
+                        <button class="btn btn-sm btn-outline-secondary">Refuser</button>
+                    </form>
+                </div>
+            <?php else: ?>
+                <div class="meetup-state text-warning-emphasis"><i class="bi bi-hourglass-split"></i> En attente de réponse</div>
+            <?php endif; ?>
+            <div class="msg-time"><?= e(chat_time($msg['created_at'])) ?></div>
+        </div>
+    </div>
+
+<?php else: ?>
+    <!-- Message normal : à droite si c'est le mien, à gauche avec l'avatar sinon -->
+    <div class="msg <?= $mine ? 'msg-mine' : 'msg-theirs' ?>" id="msg-<?= (int) $msg['id'] ?>" data-id="<?= (int) $msg['id'] ?>">
+        <?php if (!$mine): ?><img src="<?= e(avatar_url($msg['avatar'])) ?>" alt="" class="avatar msg-avatar"><?php endif; ?>
+        <div class="msg-bubble <?= $msg['photo'] ? 'has-photo' : '' ?>">
+            <!-- Photo privée servie par chat/photo.php (contrôle d'accès) -->
+            <?php if ($msg['photo']): ?>
+                <a href="chat/photo.php?id=<?= (int) $msg['id'] ?>" target="_blank" class="msg-photo">
+                    <img src="chat/photo.php?id=<?= (int) $msg['id'] ?>" alt="Photo envoyée" loading="lazy">
+                </a>
+            <?php endif; ?>
+            <?php if ($msg['body'] !== null && $msg['body'] !== ''): ?>
+                <div class="msg-text"><?= nl2br(e($msg['body'])) ?></div>
+            <?php endif; ?>
+            <!-- Heure ; pour mes messages : une coche = envoyé, deux coches = lu -->
+            <div class="msg-time">
+                <?= e(chat_time($msg['created_at'])) ?>
+                <?php if ($mine): ?><i class="bi <?= $msg['read_at'] ? 'bi-check2-all text-info' : 'bi-check2' ?>" title="<?= $msg['read_at'] ? 'Lu' : 'Envoyé' ?>"></i><?php endif; ?>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>

@@ -1,0 +1,31 @@
+<?php /** @var array $post */ $isMine = (int) $post['user_id'] === current_user_id(); ?>
+<!-- Carte d'une annonce (façon étiquette de bagage), utilisée dans les listes -->
+<div class="col-12 col-sm-6 col-lg-4">
+    <a href="posts/details.php?id=<?= (int) $post['id'] ?>" class="post-card card h-100 <?= $post['status'] === 'rendu' ? 'is-returned' : '' ?>">
+        <!-- Photo de l'objet, ou icône de la catégorie s'il n'y a pas de photo -->
+        <div class="post-card-media media-<?= e($post['type']) ?>">
+            <?php if ($post['photo']): ?>
+                <img src="<?= e(photo_url($post['photo'])) ?>" alt="<?= e($post['titre']) ?>" loading="lazy">
+            <?php else: ?>
+                <div class="media-placeholder"><i class="bi <?= e($post['icone']) ?>"></i></div>
+            <?php endif; ?>
+            <!-- Badges : type, puis « Rendu » ou « Mon annonce » -->
+            <span class="badge-type badge-<?= e($post['type']) ?>"><?= type_label($post['type']) ?></span>
+            <?php if ($post['status'] === 'rendu'): ?>
+                <span class="badge-returned"><i class="bi bi-check2-circle"></i> Rendu</span>
+            <?php elseif ($isMine): ?>
+                <span class="badge-mine">Mon annonce</span>
+            <?php endif; ?>
+        </div>
+        <div class="card-body">
+            <div class="post-card-cat"><i class="bi <?= e($post['icone']) ?>"></i><?= e($post['categorie']) ?></div>
+            <h3 class="post-card-title"><?= e($post['titre']) ?></h3>
+            <p class="small text-body-secondary mb-0"><?= e(excerpt($post['description'], 95)) ?></p>
+        </div>
+        <!-- Talon perforé, comme une étiquette de consigne -->
+        <div class="post-card-stub">
+            <span class="text-truncate"><i class="bi bi-geo-alt me-1"></i><?= e(lieu_label($post['lieu'])) ?></span>
+            <span class="text-nowrap"><?= e(time_ago($post['created_at'])) ?></span>
+        </div>
+    </a>
+</div>

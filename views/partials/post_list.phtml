@@ -1,0 +1,47 @@
+<?php
+/**
+ * Liste paginée d'annonces — utilisée par index.php ET par l'API AJAX (api/search.php).
+ * @var array $result  résultat de search_posts()
+ * @var array $filters filtres actifs
+ */
+?>
+<!-- Aucun résultat : message et lien de publication -->
+<?php if (empty($result['posts'])): ?>
+    <div class="empty-state text-center py-5">
+        <div class="empty-icon mb-3"><i class="bi bi-search"></i></div>
+        <h3 class="h5 fw-bold">Aucune annonce trouvée</h3>
+        <p class="text-body-secondary mb-4">Essayez d'autres mots-clés ou retirez quelques filtres.</p>
+        <a href="posts/add.php" class="btn btn-primary px-4"><i class="bi bi-plus-lg me-1"></i>Publier une annonce</a>
+    </div>
+<?php else: ?>
+    <!-- Nombre de résultats -->
+    <p class="text-body-secondary small mb-3">
+        <strong><?= $result['total'] ?></strong> annonce<?= $result['total'] > 1 ? 's' : '' ?>
+        <?= $filters['q'] !== '' ? 'pour « ' . e($filters['q']) . ' »' : '' ?>
+    </p>
+    <!-- Grille des annonces -->
+    <div class="row g-4">
+        <?php foreach ($result['posts'] as $post): ?>
+            <?php include __DIR__ . '/post_card.phtml'; ?>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Pagination (data-page est lu par app.js pour la recherche AJAX) -->
+    <?php if ($result['pages'] > 1): ?>
+        <nav class="mt-5" aria-label="Pagination">
+            <ul class="pagination justify-content-center lq-pagination">
+                <li class="page-item <?= $result['page'] <= 1 ? 'disabled' : '' ?>">
+                    <a class="page-link" href="<?= e(filters_url($filters, $result['page'] - 1)) ?>" data-page="<?= $result['page'] - 1 ?>" aria-label="Précédent"><i class="bi bi-chevron-left"></i></a>
+                </li>
+                <?php for ($i = 1; $i <= $result['pages']; $i++): ?>
+                    <li class="page-item <?= $i === $result['page'] ? 'active' : '' ?>">
+                        <a class="page-link" href="<?= e(filters_url($filters, $i)) ?>" data-page="<?= $i ?>"><?= $i ?></a>
+                    </li>
+                <?php endfor; ?>
+                <li class="page-item <?= $result['page'] >= $result['pages'] ? 'disabled' : '' ?>">
+                    <a class="page-link" href="<?= e(filters_url($filters, $result['page'] + 1)) ?>" data-page="<?= $result['page'] + 1 ?>" aria-label="Suivant"><i class="bi bi-chevron-right"></i></a>
+                </li>
+            </ul>
+        </nav>
+    <?php endif; ?>
+<?php endif; ?>

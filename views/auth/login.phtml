@@ -1,0 +1,70 @@
+<!-- Vue de la page de connexion (contrôleur : auth/login.php) -->
+<div class="auth-shell">
+    <!-- Panneau de présentation à gauche (grands écrans) -->
+    <?php include __DIR__ . '/../partials/auth_aside.phtml'; ?>
+
+    <section class="auth-main">
+        <!-- is-error : la carte « tremble » quand le serveur renvoie une erreur (sans JavaScript aussi) -->
+        <div class="auth-card <?= $errors ? 'is-error' : '' ?>">
+            <!-- En-tête de la carte : logo (mobile) et boutons d'affichage -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <a href="auth/login.php" class="d-lg-none d-inline-flex align-items-center gap-2 text-decoration-none">
+                    <img src="assets/img/logo.svg" alt="" width="36" height="36">
+                    <span class="fs-4 fw-bold text-body">Lqitha</span>
+                </a>
+                <div class="d-flex gap-1 ms-auto">
+                    <button type="button" class="btn btn-icon" id="glass-toggle" title="Mode verre liquide" aria-label="Activer le mode verre liquide" aria-pressed="false"><i class="bi bi-droplet-half"></i></button>
+                    <button type="button" class="btn btn-icon" id="theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème"><i class="bi bi-moon-stars"></i></button>
+                </div>
+            </div>
+
+            <h2 class="fw-bold mb-1">Connexion</h2>
+            <p class="text-body-secondary mb-4">Connectez-vous pour parcourir les annonces.</p>
+
+            <!-- Zone d'erreur : remplie par le serveur ou par app.js (connexion en arrière-plan) -->
+            <div class="alert alert-danger d-flex gap-2 auth-alert <?= $errors ? '' : 'd-none' ?>" id="login-alert" role="alert" aria-live="assertive">
+                <i class="bi bi-exclamation-octagon-fill"></i><div class="auth-alert-text"><?= e(implode(' ', $errors)) ?></div>
+            </div>
+
+            <!-- Formulaire de connexion ; app.js l'envoie en arrière-plan (fetch) quand JavaScript est actif -->
+            <form action="<?= e($_SERVER['PHP_SELF']) ?>" method="post" id="login-form" novalidate>
+                <!-- Jeton CSRF caché -->
+                <?= csrf_field() ?>
+                <!-- E-mail (réaffiché après une erreur) -->
+                <div class="form-floating mb-3">
+                    <input type="email" class="form-control" id="email" name="email" placeholder="nom@exemple.tn" value="<?= e($email) ?>" required autofocus autocomplete="email">
+                    <label for="email"><i class="bi bi-envelope me-1"></i> Adresse e-mail</label>
+                </div>
+                <!-- Mot de passe, avec bouton pour l'afficher / le masquer -->
+                <div class="form-floating mb-3 position-relative">
+                    <input type="password" class="form-control pe-5" id="password" name="password" placeholder="Mot de passe" required autocomplete="current-password">
+                    <label for="password"><i class="bi bi-lock me-1"></i> Mot de passe</label>
+                    <button type="button" class="btn btn-link password-toggle" data-toggle-password="#password" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
+                </div>
+                <!-- Décochée par défaut : à éviter sur un ordinateur partagé -->
+                <div class="form-check remember-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
+                    <label class="form-check-label" for="remember">
+                        Se souvenir de moi
+                        <span class="remember-hint">7 jours, prolongés à chaque visite · pas sur un ordinateur partagé</span>
+                    </label>
+                </div>
+                <!-- Bouton à états : chargement (anneau), succès (coche dessinée) -->
+                <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold login-submit" id="login-submit">
+                    <span class="login-spin" aria-hidden="true"></span>
+                    <svg class="login-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    <span class="login-label">Se connecter</span>
+                </button>
+            </form>
+
+            <!-- Lien vers l'inscription -->
+            <p class="text-center mt-4 mb-0">Pas encore de compte ? <a href="auth/register.php" class="fw-semibold">Inscription</a></p>
+
+            <!-- Comptes de démonstration -->
+            <div class="demo-hint mt-4">
+                <i class="bi bi-info-circle"></i>
+                <span>Démo : <code>hamza@lqitha.tn</code> / <code>Lqitha@123</code> · admin : <code>imenjemmali@lqitha.tn</code> / <code>Admin@123</code></span>
+            </div>
+        </div>
+    </section>
+</div>

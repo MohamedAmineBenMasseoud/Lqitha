@@ -1,0 +1,103 @@
+<!-- Vue de la page d'inscription (contrôleur : auth/register.php) -->
+<?php
+/** Petite aide pour afficher l'erreur d'un champ */
+// Classe Bootstrap « is-invalid » si le champ a une erreur
+$invalid = fn (string $field) => isset($errors[$field]) ? 'is-invalid' : '';
+// Message d'erreur sous le champ (échappé avec e())
+$feedback = fn (string $field) => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . e($errors[$field]) . '</div>' : '';
+?>
+<div class="auth-shell">
+    <?php include __DIR__ . '/../partials/auth_aside.phtml'; ?>
+
+    <section class="auth-main">
+        <div class="auth-card auth-card-wide">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <a href="auth/login.php" class="d-lg-none d-inline-flex align-items-center gap-2 text-decoration-none">
+                    <img src="assets/img/logo.svg" alt="" width="36" height="36">
+                    <span class="fs-4 fw-bold text-body">Lqitha</span>
+                </a>
+                <div class="d-flex gap-1 ms-auto">
+                    <button type="button" class="btn btn-icon" id="glass-toggle" title="Mode verre liquide" aria-label="Activer le mode verre liquide" aria-pressed="false"><i class="bi bi-droplet-half"></i></button>
+                    <button type="button" class="btn btn-icon" id="theme-toggle" title="Mode clair / sombre" aria-label="Changer de thème"><i class="bi bi-moon-stars"></i></button>
+                </div>
+            </div>
+
+            <h2 class="fw-bold mb-1">Créer un compte</h2>
+            <p class="text-body-secondary mb-4">Rejoignez la communauté qui rend les objets perdus à leurs propriétaires.</p>
+
+            <!-- enctype multipart/form-data : obligatoire pour envoyer un fichier (la photo) -->
+            <form action="<?= e($_SERVER['PHP_SELF']) ?>" method="post" enctype="multipart/form-data" novalidate>
+                <?= csrf_field() ?>
+
+                <!-- Photo de profil (obligatoire) avec aperçu -->
+                <div class="avatar-picker mb-4">
+                    <label for="avatar" class="avatar-picker-label <?= $invalid('avatar') ? 'border-danger' : '' ?>">
+                        <img id="avatar-preview" src="" alt="" class="d-none">
+                        <span class="avatar-picker-empty" id="avatar-empty"><i class="bi bi-camera"></i><small>Photo</small></span>
+                    </label>
+                    <div>
+                        <div class="fw-semibold">Photo de profil <span class="text-danger">*</span></div>
+                        <div class="small text-body-secondary">JPG, PNG, WEBP ou GIF · 3 Mo max.</div>
+                        <input type="file" class="d-none" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" required
+                               data-preview="#avatar-preview" data-preview-empty="#avatar-empty">
+                        <label for="avatar" class="btn btn-sm btn-outline-primary mt-2">Choisir une photo</label>
+                        <?= $feedback('avatar') ?>
+                    </div>
+                </div>
+
+                <!-- Identité, contact et mot de passe -->
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control <?= $invalid('prenom') ?>" id="prenom" name="prenom" placeholder="Prénom" value="<?= e($old['prenom']) ?>" required autocomplete="given-name">
+                            <label for="prenom">Prénom</label>
+                        </div>
+                        <?= $feedback('prenom') ?>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control <?= $invalid('nom') ?>" id="nom" name="nom" placeholder="Nom" value="<?= e($old['nom']) ?>" required autocomplete="family-name">
+                            <label for="nom">Nom</label>
+                        </div>
+                        <?= $feedback('nom') ?>
+                    </div>
+                    <div class="col-sm-7">
+                        <div class="form-floating">
+                            <input type="email" class="form-control <?= $invalid('email') ?>" id="email" name="email" placeholder="email" value="<?= e($old['email']) ?>" required autocomplete="email">
+                            <label for="email"><i class="bi bi-envelope me-1"></i> E-mail</label>
+                        </div>
+                        <?= $feedback('email') ?>
+                    </div>
+                    <div class="col-sm-5">
+                        <div class="form-floating">
+                            <input type="tel" class="form-control <?= $invalid('telephone') ?>" id="telephone" name="telephone" placeholder="Téléphone" value="<?= e($old['telephone']) ?>" autocomplete="tel">
+                            <label for="telephone"><i class="bi bi-telephone me-1"></i> Téléphone <small>(optionnel)</small></label>
+                        </div>
+                        <?= $feedback('telephone') ?>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="form-floating position-relative">
+                            <input type="password" class="form-control pe-5 <?= $invalid('password') ?>" id="password" name="password" placeholder="Mot de passe" required autocomplete="new-password" data-strength="#strength">
+                            <label for="password"><i class="bi bi-lock me-1"></i> Mot de passe</label>
+                            <button type="button" class="btn btn-link password-toggle" data-toggle-password="#password" aria-label="Afficher"><i class="bi bi-eye"></i></button>
+                        </div>
+                        <!-- Jauge de solidité du mot de passe (calculée dans app.js) -->
+                        <div class="strength-meter mt-2" id="strength"><div class="strength-bar"></div><small class="strength-label text-body-secondary">8 caractères min., lettres et chiffres</small></div>
+                        <?= $feedback('password') ?>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="form-floating">
+                            <input type="password" class="form-control <?= $invalid('password_confirm') ?>" id="password_confirm" name="password_confirm" placeholder="Confirmation" required autocomplete="new-password">
+                            <label for="password_confirm"><i class="bi bi-lock-fill me-1"></i> Confirmation</label>
+                        </div>
+                        <?= $feedback('password_confirm') ?>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mt-4">Créer mon compte</button>
+            </form>
+
+            <p class="text-center mt-4 mb-0">Déjà membre ? <a href="auth/login.php" class="fw-semibold">Connexion</a></p>
+        </div>
+    </section>
+</div>

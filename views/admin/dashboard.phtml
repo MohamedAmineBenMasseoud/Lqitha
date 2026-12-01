@@ -1,0 +1,117 @@
+<?php // Vue du tableau de bord (contrôleur : admin/dashboard.php) ?>
+<?php include __DIR__ . '/../partials/admin_nav.phtml'; ?>
+
+<!-- Indicateurs -->
+<div class="row g-3 mb-4">
+    <?php
+    // Tuiles d'indicateurs : [libellé, valeur, icône, classe CSS, sous-titre]
+    $tiles = [
+        ['Membres', $kpi['users'], 'bi-people-fill', 'tile-blue', '+' . $kpi['new_users'] . ' ce mois-ci'],
+        ['Annonces', $kpi['posts'], 'bi-megaphone-fill', 'tile-violet', $kpi['ouverts'] . ' en cours'],
+        ['Objets rendus', $kpi['rendus'], 'bi-house-heart-fill', 'tile-green', 'taux de résolution ' . $kpi['taux'] . ' %'],
+        ['Réclamations', $kpi['claims_pending'], 'bi-hourglass-split', 'tile-amber', 'en attente de réponse'],
+    ];
+    foreach ($tiles as [$label, $value, $icon, $class, $sub]): ?>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-tile <?= $class ?> h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="stat-label"><?= e($label) ?></div>
+                        <i class="bi <?= $icon ?> stat-icon"></i>
+                    </div>
+                    <div class="stat-value" data-count="<?= (int) $value ?>"><?= (int) $value ?></div>
+                    <div class="stat-sub"><?= e($sub) ?></div>
+                </div>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+
+<!-- Graphiques -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3">Activité des 6 derniers mois</h2>
+                <!-- Graphique en courbes : perdus / trouvés / rendus par mois (dashboard.js) -->
+                <div class="chart-box"><canvas id="chart-months" aria-label="Annonces par mois"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3">Statut des annonces</h2>
+                <!-- Graphique en anneau : ouvertes / rendues -->
+                <div class="chart-box chart-box-sm"><canvas id="chart-status" aria-label="Statut des annonces"></canvas></div>
+                <div class="text-center mt-3">
+                    <div class="display-6 fw-bold"><?= $kpi['taux'] ?>%</div>
+                    <div class="small text-body-secondary">des annonces sont résolues</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3">Annonces par catégorie</h2>
+                <!-- Graphique en barres : perdus / trouvés par catégorie -->
+                <div class="chart-box"><canvas id="chart-categories" aria-label="Annonces par catégorie"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3"><i class="bi bi-fire text-danger me-1"></i>Zones les plus actives</h2>
+                <?php // Barres de progression proportionnelles au lieu le plus fréquent ?>
+                <?php $maxSpot = max(array_column($hotspots, 'n') ?: [1]); ?>
+                <?php foreach ($hotspots as $spot): ?>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1"><span><?= e($spot['lieu']) ?></span><strong><?= (int) $spot['n'] ?></strong></div>
+                        <div class="progress" style="height: 6px;"><div class="progress-bar" style="width: <?= round($spot['n'] / $maxSpot * 100) ?>%"></div></div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modération -->
+<div class="card">
+    <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-3">Dernières annonces</h2>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Annonce</th><th class="d-none d-md-table-cell">Auteur</th><th>Statut</th><th class="d-none d-sm-table-cell">Publiée</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <!-- Une ligne par annonce récente, avec les actions de modération -->
+                <?php foreach ($recent as $r): ?>
+                    <tr>
+                        <td>
+                            <span class="badge-type badge-<?= e($r['type']) ?> position-static me-1"><?= type_label($r['type']) ?></span>
+                            <a href="posts/details.php?id=<?= (int) $r['id'] ?>" class="fw-semibold"><?= e(excerpt($r['titre'], 40)) ?></a>
+                            <div class="small text-body-secondary"><?= e($r['categorie']) ?></div>
+                        </td>
+                        <td class="d-none d-md-table-cell"><img src="<?= e(avatar_url($r['avatar'])) ?>" alt="" class="avatar avatar-xs me-1"><?= e($r['prenom'] . ' ' . $r['nom']) ?></td>
+                        <td><?= $r['status'] === 'rendu' ? '<span class="badge rounded-pill text-bg-success">Rendu</span>' : '<span class="badge rounded-pill text-bg-primary">En cours</span>' ?></td>
+                        <td class="small text-body-secondary d-none d-sm-table-cell"><?= e(time_ago($r['created_at'])) ?></td>
+                        <td class="text-end text-nowrap">
+                            <a href="posts/edit.php?id=<?= (int) $r['id'] ?>" class="btn btn-sm btn-light" title="Modifier"><i class="bi bi-pencil"></i></a>
+                            <form action="posts/delete.php" method="post" class="d-inline" data-confirm="Supprimer cette annonce ?">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                                <input type="hidden" name="back" value="admin/dashboard.php">
+                                <button class="btn btn-sm btn-light text-danger" title="Supprimer"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Données des graphiques transmises à dashboard.js -->
+<script>window.LQ_STATS = <?= js_json($chartData) ?>;</script>

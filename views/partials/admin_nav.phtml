@@ -1,0 +1,12 @@
+<!-- Menu de l'espace administration (onglet actif selon la page courante) -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="hero-kicker"><i class="bi bi-shield-lock-fill"></i> Administration</span>
+        <h1 class="page-title mt-1 mb-0"><?= e($title) ?></h1>
+    </div>
+    <ul class="nav nav-pills lq-tabs">
+        <li class="nav-item"><a class="nav-link <?= nav_active('admin/dashboard.php') ?>" href="admin/dashboard.php"><i class="bi bi-speedometer2 me-1"></i>Tableau de bord</a></li>
+        <li class="nav-item"><a class="nav-link <?= nav_active('admin/users.php') ?>" href="admin/users.php"><i class="bi bi-people me-1"></i>Utilisateurs</a></li>
+        <li class="nav-item"><a class="nav-link <?= nav_active('admin/categories.php') ?>" href="admin/categories.php"><i class="bi bi-tags me-1"></i>Catégories</a></li>
+    </ul>
+</div>

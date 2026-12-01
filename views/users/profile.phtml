@@ -1,0 +1,216 @@
+<?php // Vue du profil (contrôleur : users/profile.php) ?>
+<?php
+// Classe « is-invalid » et message d'erreur d'un champ de formulaire
+$invalid = fn (string $field) => isset($errors[$field]) ? 'is-invalid' : '';
+$feedback = fn (string $field) => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . e($errors[$field]) . '</div>' : '';
+// Badge de l'onglet « Reçues » = même compteur que la cloche (réclamations en attente pas encore vues),
+// calculé dans includes/guards/auth.php ; il s'éteint dès que l'onglet est ouvert.
+$pendingReceived = $pendingClaims;
+// En cas d'erreur de formulaire, on rouvre directement l'onglet Paramètres
+$openSettings = $isMe && !empty($errors);
+?>
+
+<!-- En-tête du profil -->
+<section class="profile-header card mb-4">
+    <div class="profile-cover"><span class="lq-fx lq-pattern" aria-hidden="true"></span></div>
+    <div class="card-body px-4 pb-4 pt-0">
+        <!-- Photo, nom, badge honorifique et statistiques -->
+        <div class="d-flex flex-column flex-md-row align-items-center align-items-md-end gap-3 profile-head-row">
+            <img src="<?= e(avatar_url($profile['avatar'])) ?>" alt="" class="avatar avatar-xl profile-avatar">
+            <div class="flex-grow-1 text-center text-md-start">
+                <h1 class="h3 fw-bold mb-1">
+                    <?= e($profile['prenom'] . ' ' . $profile['nom']) ?>
+                    <?php if ($profile['role'] === 'admin'): ?><span class="badge rounded-pill text-bg-dark align-middle fs-6"><i class="bi bi-shield-check"></i> Admin</span><?php endif; ?>
+                </h1>
+                <span class="hero-badge <?= e($hero['class']) ?>"><i class="bi <?= e($hero['icon']) ?>"></i> <?= e($hero['label']) ?></span>
+                <span class="small text-body-secondary ms-2">Membre depuis <?= e(fr_date($profile['created_at'])) ?></span>
+            </div>
+            <div class="profile-stats">
+                <div><strong data-count="<?= (int) $profile['points'] ?>"><?= (int) $profile['points'] ?></strong><span>points</span></div>
+                <div><strong>#<?= $rank ?></strong><span>classement</span></div>
+                <div><strong data-count="<?= (int) $stats['total'] ?>"><?= (int) $stats['total'] ?></strong><span>annonces</span></div>
+                <div><strong data-count="<?= (int) $stats['rendus'] ?>"><?= (int) $stats['rendus'] ?></strong><span>résolues</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Onglets -->
+<ul class="nav nav-pills lq-tabs mb-4" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link <?= $openSettings ? '' : 'active' ?>" data-bs-toggle="pill" data-bs-target="#posts" type="button" role="tab"><i class="bi bi-grid me-1"></i><?= $isMe ? 'Mes annonces' : 'Annonces' ?></button>
+    </li>
+    <!-- Onglets réservés à mon propre profil -->
+    <?php if ($isMe): ?>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#claims-received" type="button" role="tab">
+                <i class="bi bi-inbox me-1"></i>Reçues <span class="badge rounded-pill bg-danger tab-badge <?= $pendingReceived > 0 ? '' : 'd-none' ?>" data-live-badge="claims"><?= $pendingReceived ?></span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#claims-sent" type="button" role="tab"><i class="bi bi-send me-1"></i>Envoyées</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <?= $openSettings ? 'active' : '' ?>" data-bs-toggle="pill" data-bs-target="#settings" type="button" role="tab"><i class="bi bi-gear me-1"></i>Paramètres</button>
+        </li>
+    <?php endif; ?>
+</ul>
+
+<div class="tab-content">
+    <!-- Annonces -->
+    <div class="tab-pane fade <?= $openSettings ? '' : 'show active' ?>" id="posts" role="tabpanel">
+        <!-- Aucune annonce -->
+        <?php if (!$posts): ?>
+            <div class="empty-state text-center py-5">
+                <div class="empty-icon mb-3"><i class="bi bi-inbox"></i></div>
+                <p class="text-body-secondary"><?= $isMe ? 'Vous n\'avez encore rien publié.' : 'Aucune annonce pour le moment.' ?></p>
+                <?php if ($isMe): ?><a href="posts/add.php" class="btn btn-primary px-4">Publier une annonce</a><?php endif; ?>
+            </div>
+        <!-- Cartes d'annonces (même partial que la page d'accueil) -->
+        <?php else: ?>
+            <div class="row g-4">
+                <?php foreach ($posts as $post): ?>
+                    <?php include __DIR__ . '/../partials/post_card.phtml'; ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($isMe): ?>
+        <!-- Réclamations reçues -->
+        <div class="tab-pane fade" id="claims-received" role="tabpanel">
+            <?php if (!$claimsReceived): ?>
+                <p class="text-body-secondary text-center py-5">Aucune réclamation reçue pour le moment.</p>
+            <?php endif; ?>
+            <div class="vstack gap-3">
+                <!-- Une ligne par réclamation reçue, avec lien pour y répondre -->
+                <?php foreach ($claimsReceived as $c): ?>
+                    <div class="card claim-row">
+                        <div class="card-body d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+                            <img src="<?= e(avatar_url($c['avatar'])) ?>" alt="" class="avatar avatar-md">
+                            <div class="flex-grow-1 min-w-0">
+                                <div><strong><?= e($c['prenom'] . ' ' . $c['nom']) ?></strong>
+                                    <?= $c['type'] === 'trouve' ? 'pense que c\'est à lui/elle :' : 'dit avoir trouvé :' ?>
+                                    <a href="posts/details.php?id=<?= (int) $c['post_id'] ?>#claims" class="fw-semibold"><?= e($c['titre']) ?></a></div>
+                                <div class="small text-body-secondary text-truncate"><?= e($c['message']) ?></div>
+                                <div class="small text-body-secondary"><?= e(time_ago($c['created_at'])) ?></div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <?= claim_status_badge($c['status']) ?>
+                                <?php if ($c['status'] === 'en_attente' && $c['post_status'] === 'ouvert'): ?>
+                                    <a href="posts/details.php?id=<?= (int) $c['post_id'] ?>#claims" class="btn btn-sm btn-primary">Répondre</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <!-- Réclamations envoyées -->
+        <div class="tab-pane fade" id="claims-sent" role="tabpanel">
+            <?php if (!$claimsSent): ?>
+                <p class="text-body-secondary text-center py-5">Vous n'avez envoyé aucune réclamation.</p>
+            <?php endif; ?>
+            <div class="vstack gap-3">
+                <!-- Une ligne par réclamation envoyée, avec son statut -->
+                <?php foreach ($claimsSent as $c): ?>
+                    <a href="posts/details.php?id=<?= (int) $c['post_id'] ?>" class="card claim-row text-decoration-none">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <span class="badge-type badge-<?= e($c['type']) ?> position-static"><?= type_label($c['type']) ?></span>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold text-body text-truncate"><?= e($c['titre']) ?></div>
+                                <div class="small text-body-secondary">Annonce de <?= e($c['owner_prenom']) ?> · <?= e(time_ago($c['created_at'])) ?></div>
+                            </div>
+                            <?= claim_status_badge($c['status']) ?>
+                        </div>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
+        <!-- Paramètres -->
+        <div class="tab-pane fade <?= $openSettings ? 'show active' : '' ?>" id="settings" role="tabpanel">
+            <div class="row g-4">
+                <!-- Formulaire 1 : informations personnelles (avec photo de profil) -->
+                <div class="col-lg-7">
+                    <div class="card form-card">
+                        <div class="card-body p-4">
+                            <h2 class="h6 fw-bold mb-3"><i class="bi bi-person-gear me-1"></i>Informations personnelles</h2>
+                            <form action="users/profile.php" method="post" enctype="multipart/form-data" novalidate>
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="update_profile">
+
+                                <!-- Photo de profil : aperçu mis à jour par app.js dès qu'un fichier est choisi -->
+                                <div class="avatar-picker mb-4">
+                                    <label for="avatar-edit" class="avatar-picker-label">
+                                        <img id="avatar-edit-preview" src="<?= e(avatar_url($currentUser['avatar'])) ?>" alt="">
+                                    </label>
+                                    <div>
+                                        <div class="fw-semibold">Photo de profil</div>
+                                        <input type="file" class="d-none" id="avatar-edit" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" data-preview="#avatar-edit-preview">
+                                        <label for="avatar-edit" class="btn btn-sm btn-outline-primary mt-2">Changer la photo</label>
+                                        <?= $feedback('avatar') ?>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="prenom">Prénom</label>
+                                        <input type="text" class="form-control <?= $invalid('prenom') ?>" id="prenom" name="prenom" value="<?= e($_POST['prenom'] ?? $currentUser['prenom']) ?>" required>
+                                        <?= $feedback('prenom') ?>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="nom">Nom</label>
+                                        <input type="text" class="form-control <?= $invalid('nom') ?>" id="nom" name="nom" value="<?= e($_POST['nom'] ?? $currentUser['nom']) ?>" required>
+                                        <?= $feedback('nom') ?>
+                                    </div>
+                                    <div class="col-sm-6">
+                                    <!-- L'e-mail sert d'identifiant : il n'est pas modifiable -->
+                                        <label class="form-label" for="email-ro">E-mail</label>
+                                        <input type="email" class="form-control" id="email-ro" value="<?= e($currentUser['email']) ?>" disabled>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label" for="telephone">Téléphone</label>
+                                        <input type="tel" class="form-control <?= $invalid('telephone') ?>" id="telephone" name="telephone" value="<?= e($_POST['telephone'] ?? $currentUser['telephone']) ?>">
+                                        <?= $feedback('telephone') ?>
+                                    </div>
+                                </div>
+                                <button class="btn btn-primary px-4 mt-4"><i class="bi bi-check2 me-1"></i>Enregistrer</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <!-- Formulaire 2 : changement du mot de passe -->
+                <div class="col-lg-5">
+                    <div class="card form-card">
+                        <div class="card-body p-4">
+                            <h2 class="h6 fw-bold mb-3"><i class="bi bi-key me-1"></i>Changer le mot de passe</h2>
+                            <form action="users/profile.php" method="post" novalidate>
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="change_password">
+                                <div class="mb-3">
+                                    <label class="form-label" for="current_password">Mot de passe actuel</label>
+                                    <input type="password" class="form-control <?= $invalid('current_password') ?>" id="current_password" name="current_password" required autocomplete="current-password">
+                                    <?= $feedback('current_password') ?>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="new_password">Nouveau mot de passe</label>
+                                    <input type="password" class="form-control <?= $invalid('new_password') ?>" id="new_password" name="new_password" required autocomplete="new-password" data-strength="#strength-edit">
+                                    <div class="strength-meter mt-2" id="strength-edit"><div class="strength-bar"></div><small class="strength-label text-body-secondary">8 caractères min., lettres et chiffres</small></div>
+                                    <?= $feedback('new_password') ?>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="new_password_confirm">Confirmation</label>
+                                    <input type="password" class="form-control <?= $invalid('new_password_confirm') ?>" id="new_password_confirm" name="new_password_confirm" required autocomplete="new-password">
+                                    <?= $feedback('new_password_confirm') ?>
+                                </div>
+                                <button class="btn btn-outline-primary px-4">Mettre à jour</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+</div>

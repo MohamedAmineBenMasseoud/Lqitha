@@ -1,0 +1,59 @@
+<?php // Vue de la gestion des membres (contrôleur : admin/users.php) ?>
+<?php include __DIR__ . '/../partials/admin_nav.phtml'; ?>
+
+<div class="card">
+    <div class="card-body p-4">
+        <!-- Nombre de membres et recherche -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-bold mb-0"><?= count($users) ?> membre<?= count($users) > 1 ? 's' : '' ?></h2>
+            <form action="admin/users.php" method="get" class="d-flex gap-2">
+                <input type="search" name="q" class="form-control form-control-sm" placeholder="Nom, prénom, e-mail…" value="<?= e($q) ?>">
+                <button class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+            </form>
+        </div>
+        <!-- Tableau des membres (colonnes masquées sur petit écran) -->
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                <tr><th>Membre</th><th class="d-none d-lg-table-cell">E-mail</th><th>Rôle</th><th class="d-none d-sm-table-cell">Annonces</th><th class="d-none d-sm-table-cell">Points</th><th class="d-none d-md-table-cell">Inscrit</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                <?php // $isSelf : l'administrateur ne peut pas agir sur son propre compte ?>
+                <?php foreach ($users as $u): $isSelf = (int) $u['id'] === (int) $currentUser['id']; ?>
+                    <tr>
+                        <td>
+                            <a href="users/profile.php?id=<?= (int) $u['id'] ?>" class="d-flex align-items-center gap-2 text-body text-decoration-none">
+                                <img src="<?= e(avatar_url($u['avatar'])) ?>" alt="" class="avatar avatar-sm">
+                                <span class="fw-semibold"><?= e($u['prenom'] . ' ' . $u['nom']) ?><?= $isSelf ? ' <span class="text-body-secondary fw-normal">(vous)</span>' : '' ?></span>
+                            </a>
+                        </td>
+                        <td class="d-none d-lg-table-cell small"><?= e($u['email']) ?></td>
+                        <td><?= $u['role'] === 'admin' ? '<span class="badge rounded-pill text-bg-dark">Admin</span>' : '<span class="badge rounded-pill text-bg-light border">Membre</span>' ?></td>
+                        <td class="d-none d-sm-table-cell"><?= (int) $u['nb_posts'] ?></td>
+                        <td class="d-none d-sm-table-cell"><?= (int) $u['points'] ?></td>
+                        <td class="d-none d-md-table-cell small text-body-secondary"><?= e(fr_date($u['created_at'])) ?></td>
+                        <td class="text-end text-nowrap">
+                            <?php if (!$isSelf): ?>
+                                <!-- Donner / retirer les droits administrateur -->
+                                <form action="admin/users.php" method="post" class="d-inline" data-confirm="<?= $u['role'] === 'admin' ? 'Retirer les droits administrateur ?' : 'Donner les droits administrateur ?' ?>">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="user_id" value="<?= (int) $u['id'] ?>">
+                                    <input type="hidden" name="action" value="toggle_role">
+                                    <button class="btn btn-sm btn-light" title="Changer le rôle"><i class="bi <?= $u['role'] === 'admin' ? 'bi-person-dash' : 'bi-person-up' ?>"></i></button>
+                                </form>
+                                <!-- Supprimer le compte (annonces et réclamations supprimées en cascade) -->
+                                <form action="admin/users.php" method="post" class="d-inline" data-confirm="Supprimer ce compte et toutes ses annonces ? Cette action est irréversible.">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="user_id" value="<?= (int) $u['id'] ?>">
+                                    <input type="hidden" name="action" value="delete">
+                                    <button class="btn btn-sm btn-light text-danger" title="Supprimer"><i class="bi bi-trash"></i></button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

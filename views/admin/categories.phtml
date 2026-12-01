@@ -1,0 +1,69 @@
+<?php // Vue de la gestion des catégories (contrôleur : admin/categories.php) ?>
+<?php
+// Menu de l'administration
+include __DIR__ . '/../partials/admin_nav.phtml';
+// Classe « is-invalid » et message d'erreur d'un champ
+$invalid = fn (string $field) => isset($errors[$field]) ? 'is-invalid' : '';
+$feedback = fn (string $field) => isset($errors[$field]) ? '<div class="invalid-feedback d-block">' . e($errors[$field]) . '</div>' : '';
+?>
+<div class="row g-4">
+    <!-- Colonne gauche : formulaire d'ajout / de modification -->
+    <div class="col-lg-4">
+        <div class="card form-card sticky-lg-top" style="top: 90px;">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-3"><?= $editing['id'] ? 'Modifier la catégorie' : 'Nouvelle catégorie' ?></h2>
+                <!-- Le même formulaire sert à l'ajout (id = 0) et à la modification -->
+                <form action="admin/categories.php" method="post" novalidate>
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="save">
+                    <input type="hidden" name="id" value="<?= (int) $editing['id'] ?>">
+                    <div class="mb-3">
+                        <label class="form-label" for="cat-nom">Nom</label>
+                        <input type="text" class="form-control <?= $invalid('nom') ?>" id="cat-nom" name="nom" value="<?= e($editing['nom']) ?>" required maxlength="60">
+                        <?= $feedback('nom') ?>
+                    </div>
+                    <!-- Classe d'icône avec aperçu en direct (app.js) -->
+                    <div class="mb-3">
+                        <label class="form-label" for="cat-icone">Icône <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener" class="small">(Bootstrap Icons)</a></label>
+                        <div class="input-group">
+                            <span class="input-group-text" id="icon-preview"><i class="bi <?= e($editing['icone']) ?>"></i></span>
+                            <input type="text" class="form-control <?= $invalid('icone') ?>" id="cat-icone" name="icone" value="<?= e($editing['icone']) ?>" placeholder="bi-phone" data-icon-preview="#icon-preview i">
+                        </div>
+                        <?= $feedback('icone') ?>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary px-4"><?= $editing['id'] ? 'Enregistrer' : 'Ajouter' ?></button>
+                        <?php if ($editing['id']): ?><a href="admin/categories.php" class="btn btn-outline-secondary">Annuler</a><?php endif; ?>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Colonne droite : liste des catégories -->
+    <div class="col-lg-8">
+        <div class="card">
+            <ul class="list-group list-group-flush">
+                <?php foreach ($categories as $cat): ?>
+                    <li class="list-group-item d-flex align-items-center gap-3 py-3 <?= (int) $cat['id'] === (int) $editing['id'] ? 'list-group-item-primary' : '' ?>">
+                        <span class="cat-icon"><i class="bi <?= e($cat['icone']) ?>"></i></span>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold"><?= e($cat['nom']) ?></div>
+                            <div class="small text-body-secondary"><?= (int) $cat['nb_posts'] ?> annonce<?= $cat['nb_posts'] > 1 ? 's' : '' ?> · <code><?= e($cat['icone']) ?></code></div>
+                        </div>
+                        <!-- Modifier : recharge la page avec ?edit=id -->
+                        <a href="admin/categories.php?edit=<?= (int) $cat['id'] ?>" class="btn btn-sm btn-light" title="Modifier"><i class="bi bi-pencil"></i></a>
+                        <!-- Supprimer : bouton désactivé si des annonces utilisent la catégorie -->
+                        <form action="admin/categories.php" method="post" data-confirm="Supprimer la catégorie « <?= e($cat['nom']) ?> » ?">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?= (int) $cat['id'] ?>">
+                            <button class="btn btn-sm btn-light text-danger" title="Supprimer" <?= $cat['nb_posts'] > 0 ? 'disabled' : '' ?>><i class="bi bi-trash"></i></button>
+                        </form>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <p class="small text-body-secondary mt-2"><i class="bi bi-info-circle"></i> Une catégorie utilisée par des annonces ne peut pas être supprimée (contrainte de clé étrangère).</p>
+    </div>
+</div>

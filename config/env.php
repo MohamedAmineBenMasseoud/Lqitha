@@ -5,6 +5,21 @@
  */
 function db_resolve_config(): array
 {
+    $localFile = __DIR__ . '/local.php';
+    if (is_file($localFile)) {
+        $local = require $localFile;
+        if (is_array($local)) {
+            return array_merge([
+                'host'   => 'localhost',
+                'port'   => '3306',
+                'name'   => 'lqitha',
+                'user'   => 'root',
+                'pass'   => '',
+                'ssl_ca' => '',
+            ], $local);
+        }
+    }
+
     $dbUrl = getenv('MYSQL_URL') ?: (getenv('DATABASE_URL') ?: '');
     $parsed = ($dbUrl !== '' && str_starts_with($dbUrl, 'mysql')) ? parse_url($dbUrl) : false;
 

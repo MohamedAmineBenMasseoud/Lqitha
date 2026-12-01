@@ -9,3 +9,4 @@ uploads/avatars/*
 !uploads/avatars/demo_*.svg
 .DS_Store
 Thumbs.db
+config/local.php

@@ -2,6 +2,8 @@
 
 > « Lqitha » = « je l'ai trouvée » en dialecte tunisien.
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/MohamedAmineBenMasseoud/Lqitha)
+
 Lqitha est un réseau communautaire où les habitants de Bizerte publient les objets qu'ils ont **perdus** ou **trouvés**
 (téléphone, clés, CIN, animal…), avec une photo et leur position sur une carte. Le site **rapproche automatiquement**
 les annonces « perdu » et « trouvé » proches dans l'espace et dans le temps, puis le propriétaire **prouve que l'objet

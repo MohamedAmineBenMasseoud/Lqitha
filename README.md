@@ -15,6 +15,30 @@ Mini-projet *Atelier Développement Web* — DSI2 — ISET Bizerte — 2026/2027
 
 ---
 
+## Aperçu
+
+| Accueil & Correspondances | Fil des annonces |
+|---|---|
+| ![Accueil](screenshots/02-home-hero.png) | ![Fil des annonces](screenshots/03-home-feed-grid.png) |
+
+| Détails d'une annonce | Correspondance intelligente & Réclamation |
+|---|---|
+| ![Détails](screenshots/04-post-details.png) | ![Correspondance et réclamation](screenshots/05-smart-match-claim.png) |
+
+| Carte interactive de Bizerte | Discussion privée & Rendez-vous |
+|---|---|
+| ![Carte interactive](screenshots/06-interactive-map.png) | ![Discussion privée](screenshots/07-private-chat.png) |
+
+| Classement des héros | Connexion |
+|---|---|
+| ![Classement](screenshots/08-leaderboard.png) | ![Connexion](screenshots/01-login.png) |
+
+| Tableau de bord Admin (KPI & Graphiques) | Statistiques par catégorie & Modération |
+|---|---|
+| ![Tableau de bord admin](screenshots/09-admin-dashboard.png) | ![Analytique admin](screenshots/10-admin-analytics.png) |
+
+---
+
 ## Installation (WAMP)
 
 1. Copier le dossier du projet dans `C:\wamp64\www\lqitha`.
